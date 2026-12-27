@@ -1,0 +1,86 @@
+{
+  "$defs": {
+    "MediaEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "card_id": {
+          "pattern": "^(character\\.c\\d+\\.\\d+|look\\.c\\d+\\.\\d+\\.v\\d+|scene\\.s\\d+\\.v\\d+|prop\\.p\\d+\\.\\d+\\.v\\d+)$",
+          "title": "Card Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "image",
+            "audio"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "path": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size": {
+          "minimum": 1,
+          "title": "Size",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "card_id",
+        "revision",
+        "kind",
+        "path",
+        "sha256",
+        "size"
+      ],
+      "title": "MediaEntry",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "entries": {
+      "items": {
+        "$ref": "#/$defs/MediaEntry"
+      },
+      "title": "Entries",
+      "type": "array"
+    },
+    "kind": {
+      "const": "jiang-theatre-production-media",
+      "title": "Kind",
+      "type": "string"
+    },
+    "pack_digest": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Pack Digest",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "kind",
+    "schema_version",
+    "pack_digest",
+    "entries"
+  ],
+  "title": "MediaManifest",
+  "type": "object"
+}

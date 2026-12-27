@@ -1,0 +1,96 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "jiang-theatre"
+version = "0.5.1"
+description = "本地优先、确定性、契约驱动的短剧解析与分镜引擎"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Abramfreemm" }]
+keywords = ["screenplay", "storyboard", "short-drama", "deterministic"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Multimedia :: Video",
+]
+dependencies = [
+  "pydantic>=2.10,<3", "defusedxml>=0.7.1,<1", "pypdf>=7.4.2,<8",
+  "striprtf>=0.0.35,<1", "olefile>=0.47,<1",
+]
+
+[project.urls]
+Repository = "https://github.com/Abramfreemm/Ab-short-drama-workstation"
+Documentation = "https://github.com/Abramfreemm/Ab-short-drama-workstation/tree/main/docs"
+Issues = "https://github.com/Abramfreemm/Ab-short-drama-workstation/issues"
+Changelog = "https://github.com/Abramfreemm/Ab-short-drama-workstation/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+dev = [
+  "bandit[toml]>=1.8,<2",
+  "build>=1.2,<2",
+  "hypothesis>=6.122,<7",
+  "mypy>=1.14,<2",
+  "pip-audit>=2.7,<3",
+  "pytest>=9.0.3,<10",
+  "pytest-cov>=6,<7",
+  "ruff>=0.9,<1",
+]
+
+[project.scripts]
+jiang = "jiang_theatre.cli:main"
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "/src/jiang_theatre/**/*.py", "/src/jiang_theatre/py.typed",
+  "/tests/*.py", "/tests/fixtures/english.txt", "/tests/fixtures/metadata.txt",
+  "/tests/fixtures/rain_night.txt", "/tests/fixtures/traceability.md", "/tests/fixtures/continuity.md",
+  "/tests/fixtures/continuity.review.json", "/tests/fixtures/pack.edits.json",
+  "/tests/fixtures/legacy_project_v2.json", "/tests/fixtures/timing.md", "/tests/fixtures/camera.md",
+  "/tests/fixtures/blocking.md", "/tests/fixtures/blocking.review.json", "/tests/fixtures/illumination.md",
+  "/tests/fixtures/grading.md", "/tests/fixtures/imports/station-table.docx",
+  "/tests/fixtures/imports/station.pdf", "/tests/fixtures/imports/station.docx",
+  "/tests/fixtures/imports/station.srt", "/tests/fixtures/imports/station.csv",
+  "/tests/fixtures/imports/station.fdx", "/tests/fixtures/imports/station.fountain",
+  "/schemas/*.schema.json", "/docs/*.md", "/docs/letter.svg", "/LICENSE", "/tools/check_dist.py",
+  "/README.md", "/CONTRIBUTING.md", "/CHANGELOG.md", "/SECURITY.md", "/pyproject.toml",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/jiang_theatre"]
+exclude = ["*.local.json", "*.env", "*.tmp", "*.lock"]
+
+[tool.pytest.ini_options]
+addopts = "-q --strict-markers --strict-config"
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "S"]
+ignore = ["E501", "S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+packages = ["jiang_theatre"]
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["defusedxml.*", "striprtf.*", "olefile"]
+ignore_missing_imports = true
+
+[tool.bandit]
+exclude_dirs = ["tests", ".venv"]

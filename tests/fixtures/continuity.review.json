@@ -1,0 +1,15 @@
+{
+  "kind": "jiang-theatre-identity-review",
+  "schema_version": "1.0",
+  "engine_version": "0.3.0",
+  "source_sha256": "48d1a65612efd5d7b084b706dbb895611d828751ba395bcd4a885f269d5e2c81",
+  "decisions": [
+    {"left": "c1.1", "right": "c2.1", "decision": "same", "note": "样例：依据第10行别名说明。"},
+    {"left": "c1.1", "right": "c3.1", "decision": "same", "note": "样例设定：林总是林晚，不是仅凭同姓判断。"},
+    {"left": "c1.2", "right": "c2.2", "decision": "same", "note": "样例设定：周衍连续出场。"},
+    {"left": "c2.2", "right": "c3.2", "decision": "same", "note": "样例设定：周衍连续出场。"},
+    {"left": "c1.3", "right": "c2.3", "decision": "different", "note": "样例设定：两位轮班保安。"},
+    {"left": "p5.1", "right": "p11.1", "decision": "same", "note": "样例设定：第5行和第11行为同一部手机。"},
+    {"left": "p11.1", "right": "p17.1", "decision": "same", "note": "样例设定：第17行摔碎的是第11行收到的手机。"}
+  ]
+}

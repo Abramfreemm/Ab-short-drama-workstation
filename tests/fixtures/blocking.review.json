@@ -1,0 +1,12 @@
+{
+  "kind": "jiang-theatre-identity-review",
+  "schema_version": "1.0",
+  "engine_version": "0.3.0",
+  "source_sha256": "189db4712808270743c06acca8843316428a232c00a52d10b8e2ae5e59855b6a",
+  "decisions": [
+    {"left":"p10.1","right":"p11.1","decision":"same","note":"原创样本设定：程舟递出刚拿起的钥匙。"},
+    {"left":"p11.1","right":"p13.1","decision":"same","note":"原创样本设定：林晓把收到的钥匙放到桌上。"},
+    {"left":"c1.1","right":"c2.1","decision":"same","note":"原创样本设定：电话里的林晓与值班室的林晓同一人。"},
+    {"left":"c1.2","right":"c2.2","decision":"same","note":"原创样本设定：两场的程舟同一人。"}
+  ]
+}

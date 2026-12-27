@@ -1,0 +1,18 @@
+{
+  "kind": "ai-drama-project",
+  "v": 2,
+  "at": "2026-12-01T13:00:00.000Z",
+  "project": {
+    "id": "old-library-id",
+    "title": "站台",
+    "script": "第1集\r\n外 站台 夜\r\n小林：末班车还没走。",
+    "styleId": "hk_retro",
+    "opts": {"aspect": "16:9", "shotDur": 20, "paceMode": "slow", "epTarget": 240},
+    "notes": "复核车站场景",
+    "pinned": true,
+    "parse": {"engV": "old-cache"},
+    "board": {"shotCount": 999},
+    "images": [],
+    "videoTasks": []
+  }
+}

@@ -1,0 +1,67 @@
+# 匠之剧场 · AB Short Drama Workstation
+
+[![CI](https://github.com/Abramfreemm/Ab-short-drama-workstation/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Abramfreemm/Ab-short-drama-workstation/actions/workflows/ci.yml) · [下载发行包](https://github.com/Abramfreemm/Ab-short-drama-workstation/releases) · [路线图](docs/ROADMAP.md) · [贡献指南](CONTRIBUTING.md) · [MIT](LICENSE)
+
+把中英文短剧剧本转成**可追溯、可修订、可复算**的分镜、时码、灯位与情绪曲线。本地运行，不需要账号、模型密钥或 DSH。
+
+A local-first Python engine for short drama pre-production. Trace shots back to the script, review changes, and export production plans without sending your screenplay to a model.
+
+**0.5.1 是首个公开开发基线**，目前交付 Python API 和 `jiang` 命令行，不是 Windows 桌面安装程序。独立工作台、内置 Agent 面板、外部 MCP 工具与可选 DSH 插件是[后续架构](docs/WORKSTATION.md)，尚未上线。已有终端权限的 Agent 可以像开发者一样调用 CLI，这不等于原生适配。
+
+## 快速开始
+
+需要 Python 3.11 或以上版本，建议 3.13。首次安装需要取得依赖；完成安装后，核心流程可离线执行。
+
+```bash
+git clone https://github.com/Abramfreemm/Ab-short-drama-workstation.git
+cd Ab-short-drama-workstation
+python -m venv .venv
+```
+
+激活环境：Windows PowerShell 使用 `.\.venv\Scripts\Activate.ps1`；macOS / Linux 使用 `source .venv/bin/activate`。然后在仓库根目录运行：
+
+```bash
+python -m pip install .
+jiang --help
+jiang grade plan tests/fixtures/grading.md --strict -o output/letter.json
+jiang grade report output/letter.json -o output/letter.md
+jiang grade chart output/letter.json --scene 1 -o output/letter.svg
+```
+
+打开生成的 Markdown 报告和 SVG 曲线。示例[《留一盏灯》](tests/fixtures/grading.md)约 22.46 秒，识别出四个情绪峰值，额外强调争执和安慰两处。F 是原文片，不是视频帧。输入与参数相同，结果可以复算。重复运行请用新输出路径，默认不覆盖已有文件。
+
+![《留一盏灯》示例：张力、压迫和亲密三条曲线，以及两处额外强调](docs/letter.svg)
+
+也可以从 [Releases](https://github.com/Abramfreemm/Ab-short-drama-workstation/releases) 下载 Wheel，用 `python -m pip install 路径/文件名.whl` 安装。Wheel 只含程序和许可；要复现全部示例，请下载同版源码包或克隆仓库。详见[发行与验证](docs/RELEASING.md)。
+
+## 从剧本到交接
+
+| 想做什么 | 入口 |
+|---|---|
+| 创建项目、复制、备份和恢复 | [本地项目库](docs/PYTHON_REWRITE.md) · [接入剧本库](docs/SCRIPT_LIBRARY.md) |
+| 从文档、字幕和表格追溯到原行 | [18 种扩展名与格式边界](docs/MULTIFORMAT_IMPORT.md) · [候选索引](docs/ASSET_INDEX.md) |
+| 区分同名人物、妆造和实物状态 | [跨集连续性](docs/CONTINUITY.md) · [资产卡与修订](docs/ASSET_PACK.md) |
+| 拆节拍、核对白、做镜头对照 | [剧情节拍](docs/BEATS.md) · [排时](docs/TIMING.md) · [摄影](docs/CAMERA.md) |
+| 画站位图、检查轴线、分组和备料 | [平面调度](docs/BLOCKING.md) · [生产计划](docs/PRODUCTION.md) |
+| 局部改镜、锁定、核对影响、恢复 | [导演本](docs/DIRECTOR.md) |
+| 按有效机位计算光向，预演反差与冷暖 | [环境照明](docs/ILLUMINATION.md) · [动态影调](docs/GRADING.md) |
+
+`--strict` 检查相应计划的逻辑阻断，并不证明图片和声音已就绪。程序不会自动上传剧本、提交付费任务或渲染成片。规则建议不替代导演判断，扫描件 OCR 不在本版范围内。
+
+## Python API
+
+```python
+from jiang_theatre import build_grade_plan, grade_group_payload
+
+plan = build_grade_plan("内 客厅 夜\n甲（怒吼）：你给我滚出去！", strict=True)
+print(plan.total_ms, plan.frame(1).end.tension)
+handoff = grade_group_payload(plan, 1)
+```
+
+已有排时、修订和布光时，应传入对应的父计划，而不是从原稿重新推算。见[核心架构](docs/ARCHITECTURE.md)、[数据契约](docs/CONTRACTS.md)、[JSON Schema](schemas/)和[迁移指南](docs/MIGRATION.md)。
+
+## 参与开发
+
+- 开发安装：`python -m pip install -e ".[dev]"`。最短回归命令：`python -m pytest`。
+- [贡献指南](CONTRIBUTING.md) · [更新记录](CHANGELOG.md) · [报告安全问题](SECURITY.md)。请勿提交真实项目库、剧本文本、媒体或密钥。计划和报告可能含完整原文。
+- [MIT 许可证](LICENSE)。许可覆盖仓库提供的代码和文档，不授予任何第三方剧本、模型、平台或素材的权利。

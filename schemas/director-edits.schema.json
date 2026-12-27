@@ -1,0 +1,435 @@
+{
+  "$defs": {
+    "ActorMark": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 160,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Name",
+          "type": "string"
+        },
+        "point": {
+          "$ref": "#/$defs/Point"
+        },
+        "scene": {
+          "minimum": 1,
+          "title": "Scene",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "scene",
+        "name",
+        "point"
+      ],
+      "title": "ActorMark",
+      "type": "object"
+    },
+    "CameraMark": {
+      "additionalProperties": false,
+      "properties": {
+        "end": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Point"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "shot_id": {
+          "minimum": 1,
+          "title": "Shot Id",
+          "type": "integer"
+        },
+        "start": {
+          "$ref": "#/$defs/Point"
+        }
+      },
+      "required": [
+        "shot_id",
+        "start"
+      ],
+      "title": "CameraMark",
+      "type": "object"
+    },
+    "MediaEdit": {
+      "additionalProperties": false,
+      "description": "Omit shot_id to target G; omit entry to remove just this explicit binding.",
+      "properties": {
+        "card_id": {
+          "pattern": "^(character\\.c\\d+\\.\\d+|look\\.c\\d+\\.\\d+\\.v\\d+|scene\\.s\\d+\\.v\\d+|prop\\.p\\d+\\.\\d+\\.v\\d+)$",
+          "title": "Card Id",
+          "type": "string"
+        },
+        "entry": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MediaEntry"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "group_id": {
+          "minimum": 1,
+          "title": "Group Id",
+          "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "image",
+            "audio"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "shot_id": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shot Id"
+        }
+      },
+      "required": [
+        "group_id",
+        "kind",
+        "card_id"
+      ],
+      "title": "MediaEdit",
+      "type": "object"
+    },
+    "MediaEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "card_id": {
+          "pattern": "^(character\\.c\\d+\\.\\d+|look\\.c\\d+\\.\\d+\\.v\\d+|scene\\.s\\d+\\.v\\d+|prop\\.p\\d+\\.\\d+\\.v\\d+)$",
+          "title": "Card Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "image",
+            "audio"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "path": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size": {
+          "minimum": 1,
+          "title": "Size",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "card_id",
+        "revision",
+        "kind",
+        "path",
+        "sha256",
+        "size"
+      ],
+      "title": "MediaEntry",
+      "type": "object"
+    },
+    "Point": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "X",
+          "type": "integer"
+        },
+        "y": {
+          "maximum": 700,
+          "minimum": 0,
+          "title": "Y",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "title": "Point",
+      "type": "object"
+    },
+    "ShotEdit": {
+      "additionalProperties": false,
+      "properties": {
+        "angle": {
+          "anyOf": [
+            {
+              "enum": [
+                "平视",
+                "俯拍",
+                "仰拍",
+                "侧面",
+                "过肩",
+                "主观",
+                "背面"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Angle"
+        },
+        "duration_ms": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration Ms"
+        },
+        "movement": {
+          "anyOf": [
+            {
+              "enum": [
+                "固定",
+                "缓推",
+                "后拉",
+                "横移",
+                "跟拍",
+                "小弧环绕"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Movement"
+        },
+        "shot_id": {
+          "minimum": 1,
+          "title": "Shot Id",
+          "type": "integer"
+        },
+        "size": {
+          "anyOf": [
+            {
+              "enum": [
+                "大远景",
+                "远景",
+                "全景",
+                "中景",
+                "近景",
+                "特写",
+                "大特写"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Size"
+        },
+        "subject": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Subject"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "shot_id"
+      ],
+      "title": "ShotEdit",
+      "type": "object"
+    },
+    "Subject": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "person",
+            "reaction",
+            "prop",
+            "speaker",
+            "listener",
+            "pair",
+            "environment"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "Subject",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A user-authored transaction. An unlock is deliberately a separate revision.",
+  "properties": {
+    "actors": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ActorMark"
+      },
+      "maxItems": 128,
+      "title": "Actors",
+      "type": "array"
+    },
+    "cameras": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/CameraMark"
+      },
+      "maxItems": 128,
+      "title": "Cameras",
+      "type": "array"
+    },
+    "expected_head": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Expected Head",
+      "type": "string"
+    },
+    "expected_revision": {
+      "minimum": 1,
+      "title": "Expected Revision",
+      "type": "integer"
+    },
+    "kind": {
+      "const": "jiang-theatre-director-edits",
+      "default": "jiang-theatre-director-edits",
+      "title": "Kind",
+      "type": "string"
+    },
+    "lock": {
+      "default": [],
+      "items": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "maxItems": 512,
+      "title": "Lock",
+      "type": "array"
+    },
+    "media": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/MediaEdit"
+      },
+      "maxItems": 128,
+      "title": "Media",
+      "type": "array"
+    },
+    "reason": {
+      "maxLength": 300,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Reason",
+      "type": "string"
+    },
+    "restore": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Restore"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "shots": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ShotEdit"
+      },
+      "maxItems": 128,
+      "title": "Shots",
+      "type": "array"
+    },
+    "unlock": {
+      "default": [],
+      "items": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "maxItems": 512,
+      "title": "Unlock",
+      "type": "array"
+    }
+  },
+  "required": [
+    "expected_revision",
+    "expected_head",
+    "reason"
+  ],
+  "title": "DirectorSheet",
+  "type": "object"
+}

@@ -1,0 +1,161 @@
+{
+  "$defs": {
+    "GradeEdit": {
+      "additionalProperties": false,
+      "description": "Manual target values, not forced changes in source lighting or immediate jumps.",
+      "properties": {
+        "accent": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "request",
+            "off"
+          ],
+          "title": "Accent",
+          "type": "string"
+        },
+        "frame_id": {
+          "minimum": 1,
+          "title": "Frame Id",
+          "type": "integer"
+        },
+        "intimacy": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Intimacy"
+        },
+        "pressure": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pressure"
+        },
+        "reason": {
+          "maxLength": 240,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Reason",
+          "type": "string"
+        },
+        "tension": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tension"
+        }
+      },
+      "required": [
+        "frame_id",
+        "reason"
+      ],
+      "title": "GradeEdit",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "attack_ms": {
+      "default": 650,
+      "maximum": 6000,
+      "minimum": 100,
+      "title": "Attack Ms",
+      "type": "integer"
+    },
+    "edits": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/GradeEdit"
+      },
+      "maxItems": 512,
+      "title": "Edits",
+      "type": "array"
+    },
+    "expected_context": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Expected Context"
+    },
+    "gap_ms": {
+      "default": 3000,
+      "maximum": 60000,
+      "minimum": 0,
+      "title": "Gap Ms",
+      "type": "integer"
+    },
+    "kind": {
+      "const": "jiang-theatre-grade-options",
+      "default": "jiang-theatre-grade-options",
+      "title": "Kind",
+      "type": "string"
+    },
+    "max_accents": {
+      "default": 2,
+      "maximum": 8,
+      "minimum": 0,
+      "title": "Max Accents",
+      "type": "integer"
+    },
+    "peak_threshold": {
+      "default": 56,
+      "maximum": 100,
+      "minimum": 40,
+      "title": "Peak Threshold",
+      "type": "integer"
+    },
+    "release_ms": {
+      "default": 1700,
+      "maximum": 12000,
+      "minimum": 100,
+      "title": "Release Ms",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "strength": {
+      "default": 75,
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Strength",
+      "type": "integer"
+    }
+  },
+  "title": "GradeOptions",
+  "type": "object"
+}

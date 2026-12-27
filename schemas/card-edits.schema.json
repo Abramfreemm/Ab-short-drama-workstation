@@ -1,0 +1,153 @@
+{
+  "$defs": {
+    "Edit": {
+      "additionalProperties": false,
+      "properties": {
+        "card_id": {
+          "pattern": "^(character\\.c\\d+\\.\\d+|look\\.c\\d+\\.\\d+\\.v\\d+|scene\\.s\\d+\\.v\\d+|prop\\.p\\d+\\.\\d+\\.v\\d+)$",
+          "title": "Card Id",
+          "type": "string"
+        },
+        "clear": {
+          "default": [],
+          "items": {
+            "enum": [
+              "tags",
+              "natural",
+              "negative",
+              "design"
+            ],
+            "type": "string"
+          },
+          "title": "Clear",
+          "type": "array"
+        },
+        "design": {
+          "anyOf": [
+            {
+              "maxLength": 700,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Design"
+        },
+        "locked": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Locked"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "maxLength": 160,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "natural": {
+          "anyOf": [
+            {
+              "maxLength": 8000,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Natural"
+        },
+        "negative": {
+          "anyOf": [
+            {
+              "maxLength": 8000,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Negative"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "maxLength": 8000,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tags"
+        }
+      },
+      "required": [
+        "card_id"
+      ],
+      "title": "Edit",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "base_digest": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Base Digest",
+      "type": "string"
+    },
+    "edits": {
+      "items": {
+        "$ref": "#/$defs/Edit"
+      },
+      "title": "Edits",
+      "type": "array"
+    },
+    "kind": {
+      "const": "jiang-theatre-card-edits",
+      "title": "Kind",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "kind",
+    "schema_version",
+    "base_digest",
+    "edits"
+  ],
+  "title": "EditSheet",
+  "type": "object"
+}

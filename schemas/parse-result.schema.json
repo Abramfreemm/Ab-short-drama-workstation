@@ -1,0 +1,373 @@
+{
+  "$defs": {
+    "Character": {
+      "additionalProperties": false,
+      "properties": {
+        "dialogue_count": {
+          "minimum": 0,
+          "title": "Dialogue Count",
+          "type": "integer"
+        },
+        "first_source_line": {
+          "minimum": 1,
+          "title": "First Source Line",
+          "type": "integer"
+        },
+        "name": {
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "scene_numbers": {
+          "default": [],
+          "items": {
+            "type": "integer"
+          },
+          "title": "Scene Numbers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "dialogue_count",
+        "first_source_line"
+      ],
+      "title": "Character",
+      "type": "object"
+    },
+    "EpisodeInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "number": {
+          "minimum": 1,
+          "title": "Number",
+          "type": "integer"
+        },
+        "scene_numbers": {
+          "default": [],
+          "items": {
+            "type": "integer"
+          },
+          "title": "Scene Numbers",
+          "type": "array"
+        },
+        "source_line": {
+          "minimum": 1,
+          "title": "Source Line",
+          "type": "integer"
+        },
+        "title": {
+          "default": "",
+          "maxLength": 120,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "number",
+        "source_line"
+      ],
+      "title": "EpisodeInfo",
+      "type": "object"
+    },
+    "IgnoredLine": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "enum": [
+            "metadata",
+            "table_of_contents",
+            "trailer"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "source_line": {
+          "minimum": 1,
+          "title": "Source Line",
+          "type": "integer"
+        },
+        "text": {
+          "maxLength": 500,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_line",
+        "reason",
+        "text"
+      ],
+      "title": "IgnoredLine",
+      "type": "object"
+    },
+    "ParseStats": {
+      "additionalProperties": false,
+      "properties": {
+        "body_lines": {
+          "minimum": 0,
+          "title": "Body Lines",
+          "type": "integer"
+        },
+        "ignored_lines": {
+          "minimum": 0,
+          "title": "Ignored Lines",
+          "type": "integer"
+        },
+        "parsed_lines": {
+          "minimum": 0,
+          "title": "Parsed Lines",
+          "type": "integer"
+        },
+        "source_lines": {
+          "minimum": 0,
+          "title": "Source Lines",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "source_lines",
+        "body_lines",
+        "parsed_lines",
+        "ignored_lines"
+      ],
+      "title": "ParseStats",
+      "type": "object"
+    },
+    "Scene": {
+      "additionalProperties": false,
+      "properties": {
+        "cast": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Cast",
+          "type": "array"
+        },
+        "episode": {
+          "minimum": 1,
+          "title": "Episode",
+          "type": "integer"
+        },
+        "header": {
+          "maxLength": 200,
+          "title": "Header",
+          "type": "string"
+        },
+        "interior": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Interior"
+        },
+        "lines": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/SourceLine"
+          },
+          "title": "Lines",
+          "type": "array"
+        },
+        "location": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Location",
+          "type": "string"
+        },
+        "number": {
+          "minimum": 1,
+          "title": "Number",
+          "type": "integer"
+        },
+        "source_line": {
+          "minimum": 1,
+          "title": "Source Line",
+          "type": "integer"
+        },
+        "time_of_day": {
+          "default": "日",
+          "enum": [
+            "晨",
+            "日",
+            "黄昏",
+            "夜"
+          ],
+          "title": "Time Of Day",
+          "type": "string"
+        }
+      },
+      "required": [
+        "number",
+        "episode",
+        "source_line",
+        "header",
+        "location"
+      ],
+      "title": "Scene",
+      "type": "object"
+    },
+    "SourceLine": {
+      "additionalProperties": false,
+      "properties": {
+        "emotion": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Emotion"
+        },
+        "kind": {
+          "enum": [
+            "dialogue",
+            "action"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "line_id": {
+          "minimum": 1,
+          "title": "Line Id",
+          "type": "integer"
+        },
+        "source_line": {
+          "minimum": 1,
+          "title": "Source Line",
+          "type": "integer"
+        },
+        "speaker": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Speaker"
+        },
+        "text": {
+          "maxLength": 100000,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "voice": {
+          "default": "say",
+          "enum": [
+            "say",
+            "vo"
+          ],
+          "title": "Voice",
+          "type": "string"
+        }
+      },
+      "required": [
+        "line_id",
+        "source_line",
+        "kind",
+        "text"
+      ],
+      "title": "SourceLine",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "characters": {
+      "items": {
+        "$ref": "#/$defs/Character"
+      },
+      "title": "Characters",
+      "type": "array"
+    },
+    "engine_version": {
+      "default": "0.3.0",
+      "title": "Engine Version",
+      "type": "string"
+    },
+    "episodes": {
+      "items": {
+        "$ref": "#/$defs/EpisodeInfo"
+      },
+      "title": "Episodes",
+      "type": "array"
+    },
+    "has_episodes": {
+      "title": "Has Episodes",
+      "type": "boolean"
+    },
+    "ignored": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/IgnoredLine"
+      },
+      "title": "Ignored",
+      "type": "array"
+    },
+    "language": {
+      "enum": [
+        "zh",
+        "en",
+        "mixed"
+      ],
+      "title": "Language",
+      "type": "string"
+    },
+    "scenes": {
+      "items": {
+        "$ref": "#/$defs/Scene"
+      },
+      "title": "Scenes",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Source Sha256",
+      "type": "string"
+    },
+    "stats": {
+      "$ref": "#/$defs/ParseStats"
+    },
+    "warnings": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "source_sha256",
+    "language",
+    "has_episodes",
+    "episodes",
+    "scenes",
+    "characters",
+    "stats"
+  ],
+  "title": "ParseResult",
+  "type": "object"
+}

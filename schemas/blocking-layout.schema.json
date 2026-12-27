@@ -1,0 +1,120 @@
+{
+  "$defs": {
+    "ActorMark": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 160,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Name",
+          "type": "string"
+        },
+        "point": {
+          "$ref": "#/$defs/Point"
+        },
+        "scene": {
+          "minimum": 1,
+          "title": "Scene",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "scene",
+        "name",
+        "point"
+      ],
+      "title": "ActorMark",
+      "type": "object"
+    },
+    "CameraMark": {
+      "additionalProperties": false,
+      "properties": {
+        "end": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Point"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "shot_id": {
+          "minimum": 1,
+          "title": "Shot Id",
+          "type": "integer"
+        },
+        "start": {
+          "$ref": "#/$defs/Point"
+        }
+      },
+      "required": [
+        "shot_id",
+        "start"
+      ],
+      "title": "CameraMark",
+      "type": "object"
+    },
+    "Point": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "X",
+          "type": "integer"
+        },
+        "y": {
+          "maximum": 700,
+          "minimum": 0,
+          "title": "Y",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "title": "Point",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Pins change proposed coordinates, never the source, clock, cut points or cast.",
+  "properties": {
+    "actors": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ActorMark"
+      },
+      "title": "Actors",
+      "type": "array"
+    },
+    "cameras": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/CameraMark"
+      },
+      "title": "Cameras",
+      "type": "array"
+    },
+    "clearance": {
+      "default": 65,
+      "maximum": 200,
+      "minimum": 1,
+      "title": "Clearance",
+      "type": "integer"
+    },
+    "preferred_side": {
+      "default": -1,
+      "maximum": 1,
+      "minimum": -1,
+      "title": "Preferred Side",
+      "type": "integer"
+    }
+  },
+  "title": "BlockingOptions",
+  "type": "object"
+}

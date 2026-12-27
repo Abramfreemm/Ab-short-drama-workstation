@@ -1,0 +1,225 @@
+{
+  "$defs": {
+    "LightPlacement": {
+      "additionalProperties": false,
+      "description": "Either a distant direction or a fixed floor mark; never a screen side.",
+      "properties": {
+        "azimuth": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 360,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Azimuth"
+        },
+        "elevation": {
+          "default": 40,
+          "maximum": 90,
+          "minimum": 0,
+          "title": "Elevation",
+          "type": "integer"
+        },
+        "point": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Point"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "LightPlacement",
+      "type": "object"
+    },
+    "Point": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "X",
+          "type": "integer"
+        },
+        "y": {
+          "maximum": 700,
+          "minimum": 0,
+          "title": "Y",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "title": "Point",
+      "type": "object"
+    },
+    "SceneLightEdit": {
+      "additionalProperties": false,
+      "description": "Preferences are scoped to a scene. They never change source light switches.",
+      "properties": {
+        "dark_percent": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dark Percent"
+        },
+        "kelvin": {
+          "anyOf": [
+            {
+              "maximum": 12000,
+              "minimum": 1500,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kelvin"
+        },
+        "key": {
+          "anyOf": [
+            {
+              "enum": [
+                "sun",
+                "sky",
+                "window",
+                "moon",
+                "ceiling",
+                "lamp",
+                "street",
+                "headlights",
+                "neon",
+                "screen",
+                "fire",
+                "candle",
+                "flashlight",
+                "practical"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Key"
+        },
+        "placement": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LightPlacement"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "ratio_tenths": {
+          "anyOf": [
+            {
+              "maximum": 160,
+              "minimum": 10,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ratio Tenths"
+        },
+        "reason": {
+          "maxLength": 240,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Reason",
+          "type": "string"
+        },
+        "scene": {
+          "minimum": 1,
+          "title": "Scene",
+          "type": "integer"
+        },
+        "softness": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Softness"
+        }
+      },
+      "required": [
+        "scene",
+        "reason"
+      ],
+      "title": "SceneLightEdit",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "expected_head": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Expected Head"
+    },
+    "kind": {
+      "const": "jiang-theatre-light-options",
+      "default": "jiang-theatre-light-options",
+      "title": "Kind",
+      "type": "string"
+    },
+    "scenes": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/SceneLightEdit"
+      },
+      "maxItems": 512,
+      "title": "Scenes",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "title": "LightOptions",
+  "type": "object"
+}

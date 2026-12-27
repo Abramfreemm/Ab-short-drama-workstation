@@ -1,0 +1,213 @@
+{
+  "$defs": {
+    "Origin": {
+      "additionalProperties": false,
+      "description": "Inclusive coordinates in format-specific units. No absolute paths or source text.",
+      "properties": {
+        "cue": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cue"
+        },
+        "end": {
+          "minimum": 1,
+          "title": "End",
+          "type": "integer"
+        },
+        "end_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Ms"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page"
+        },
+        "record": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Record"
+        },
+        "start": {
+          "minimum": 1,
+          "title": "Start",
+          "type": "integer"
+        },
+        "start_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start Ms"
+        },
+        "table": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Table"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "Origin",
+      "type": "object"
+    },
+    "SourceMap": {
+      "additionalProperties": false,
+      "properties": {
+        "encoding": {
+          "enum": [
+            "utf-8",
+            "utf-8-sig",
+            "utf-16le",
+            "utf-16be",
+            "gb18030",
+            "big5",
+            "binary",
+            "rtf"
+          ],
+          "title": "Encoding",
+          "type": "string"
+        },
+        "format": {
+          "enum": [
+            "txt",
+            "md",
+            "markdown",
+            "srt",
+            "vtt",
+            "ass",
+            "ssa",
+            "csv",
+            "tsv",
+            "fountain",
+            "fdx",
+            "docx",
+            "docm",
+            "dotx",
+            "doc",
+            "rtf",
+            "pdf",
+            "json"
+          ],
+          "title": "Format",
+          "type": "string"
+        },
+        "origins": {
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "maxItems": 50000,
+          "minItems": 1,
+          "title": "Origins",
+          "type": "array"
+        },
+        "raw_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Raw Sha256",
+          "type": "string"
+        },
+        "source_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Source Sha256",
+          "type": "string"
+        },
+        "warnings": {
+          "default": [],
+          "items": {
+            "pattern": "^第 [0-9]{1,3} 页无文本层，已跳过；如有图像文字请另做 OCR$",
+            "type": "string"
+          },
+          "maxItems": 500,
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "format",
+        "encoding",
+        "raw_sha256",
+        "source_sha256",
+        "origins"
+      ],
+      "title": "SourceMap",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "kind": {
+      "const": "jiang-theatre-document",
+      "title": "Kind",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source_map": {
+      "$ref": "#/$defs/SourceMap"
+    },
+    "text": {
+      "title": "Text",
+      "type": "string"
+    }
+  },
+  "required": [
+    "kind",
+    "schema_version",
+    "text",
+    "source_map"
+  ],
+  "title": "ScriptDocument",
+  "type": "object"
+}

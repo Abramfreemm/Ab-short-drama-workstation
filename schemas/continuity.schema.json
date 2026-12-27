@@ -1,0 +1,753 @@
+{
+  "$defs": {
+    "Conflict": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "holder_mismatch",
+            "use_after_consumption",
+            "self_transfer"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "observation": {
+          "pattern": "^[cp][1-9][0-9]*\\.[1-9][0-9]*$",
+          "title": "Observation",
+          "type": "string"
+        },
+        "previous_line": {
+          "minimum": 1,
+          "title": "Previous Line",
+          "type": "integer"
+        },
+        "source_line": {
+          "minimum": 1,
+          "title": "Source Line",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "code",
+        "observation",
+        "source_line",
+        "previous_line"
+      ],
+      "title": "Conflict",
+      "type": "object"
+    },
+    "Decision": {
+      "additionalProperties": false,
+      "properties": {
+        "decision": {
+          "enum": [
+            "pending",
+            "same",
+            "different"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "left": {
+          "pattern": "^[cp][1-9][0-9]*\\.[1-9][0-9]*$",
+          "title": "Left",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "maxLength": 300,
+          "title": "Note",
+          "type": "string"
+        },
+        "right": {
+          "pattern": "^[cp][1-9][0-9]*\\.[1-9][0-9]*$",
+          "title": "Right",
+          "type": "string"
+        }
+      },
+      "required": [
+        "left",
+        "right",
+        "decision"
+      ],
+      "title": "Decision",
+      "type": "object"
+    },
+    "Fact": {
+      "additionalProperties": false,
+      "description": "Holder and sender are character identity IDs, not display names.",
+      "properties": {
+        "field": {
+          "enum": [
+            "age",
+            "look",
+            "makeup",
+            "hair",
+            "injury",
+            "holder",
+            "condition"
+          ],
+          "title": "Field",
+          "type": "string"
+        },
+        "sender": {
+          "anyOf": [
+            {
+              "pattern": "^[cp][1-9][0-9]*\\.[1-9][0-9]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sender"
+        },
+        "source_line": {
+          "minimum": 1,
+          "title": "Source Line",
+          "type": "integer"
+        },
+        "value": {
+          "maxLength": 80,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "field",
+        "value",
+        "source_line"
+      ],
+      "title": "Fact",
+      "type": "object"
+    },
+    "Identity": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "enum": [
+            "character",
+            "prop"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[cp][1-9][0-9]*\\.[1-9][0-9]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "names": {
+          "items": {
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Names",
+          "type": "array"
+        },
+        "observations": {
+          "items": {
+            "$ref": "#/$defs/Observation"
+          },
+          "minItems": 1,
+          "title": "Observations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "category",
+        "names",
+        "observations"
+      ],
+      "title": "Identity",
+      "type": "object"
+    },
+    "Observation": {
+      "additionalProperties": false,
+      "properties": {
+        "changes": {
+          "items": {
+            "$ref": "#/$defs/Fact"
+          },
+          "title": "Changes",
+          "type": "array"
+        },
+        "id": {
+          "pattern": "^[cp][1-9][0-9]*\\.[1-9][0-9]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "incoming": {
+          "items": {
+            "$ref": "#/$defs/Fact"
+          },
+          "title": "Incoming",
+          "type": "array"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Name",
+          "type": "string"
+        },
+        "outgoing": {
+          "items": {
+            "$ref": "#/$defs/Fact"
+          },
+          "title": "Outgoing",
+          "type": "array"
+        },
+        "references": {
+          "items": {
+            "$ref": "#/$defs/Reference"
+          },
+          "minItems": 1,
+          "title": "References",
+          "type": "array"
+        },
+        "span": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Span"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "references",
+        "incoming",
+        "changes",
+        "outgoing"
+      ],
+      "title": "Observation",
+      "type": "object"
+    },
+    "Origin": {
+      "additionalProperties": false,
+      "description": "Inclusive coordinates in format-specific units. No absolute paths or source text.",
+      "properties": {
+        "cue": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cue"
+        },
+        "end": {
+          "minimum": 1,
+          "title": "End",
+          "type": "integer"
+        },
+        "end_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Ms"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page"
+        },
+        "record": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Record"
+        },
+        "start": {
+          "minimum": 1,
+          "title": "Start",
+          "type": "integer"
+        },
+        "start_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start Ms"
+        },
+        "table": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Table"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "Origin",
+      "type": "object"
+    },
+    "Reference": {
+      "additionalProperties": false,
+      "properties": {
+        "basis": {
+          "enum": [
+            "cast",
+            "speaker",
+            "action",
+            "dialogue",
+            "direction"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "episode": {
+          "minimum": 1,
+          "title": "Episode",
+          "type": "integer"
+        },
+        "line_id": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line Id"
+        },
+        "scene": {
+          "minimum": 1,
+          "title": "Scene",
+          "type": "integer"
+        },
+        "source_line": {
+          "minimum": 1,
+          "title": "Source Line",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "episode",
+        "scene",
+        "source_line",
+        "basis"
+      ],
+      "title": "Reference",
+      "type": "object"
+    },
+    "ReviewSheet": {
+      "additionalProperties": false,
+      "properties": {
+        "decisions": {
+          "items": {
+            "$ref": "#/$defs/Decision"
+          },
+          "title": "Decisions",
+          "type": "array"
+        },
+        "engine_version": {
+          "minLength": 1,
+          "title": "Engine Version",
+          "type": "string"
+        },
+        "kind": {
+          "const": "jiang-theatre-identity-review",
+          "title": "Kind",
+          "type": "string"
+        },
+        "mapping_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mapping Sha256"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "source_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Source Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "schema_version",
+        "engine_version",
+        "source_sha256",
+        "decisions"
+      ],
+      "title": "ReviewSheet",
+      "type": "object"
+    },
+    "SceneUse": {
+      "additionalProperties": false,
+      "properties": {
+        "episode": {
+          "minimum": 1,
+          "title": "Episode",
+          "type": "integer"
+        },
+        "interior": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Interior"
+        },
+        "location": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Location",
+          "type": "string"
+        },
+        "scene": {
+          "minimum": 1,
+          "title": "Scene",
+          "type": "integer"
+        },
+        "source_line": {
+          "minimum": 1,
+          "title": "Source Line",
+          "type": "integer"
+        },
+        "space_id": {
+          "pattern": "^s[1-9][0-9]*$",
+          "title": "Space Id",
+          "type": "string"
+        },
+        "time_of_day": {
+          "enum": [
+            "晨",
+            "日",
+            "黄昏",
+            "夜"
+          ],
+          "title": "Time Of Day",
+          "type": "string"
+        },
+        "variant_id": {
+          "pattern": "^s[1-9][0-9]*\\.v[1-9][0-9]*$",
+          "title": "Variant Id",
+          "type": "string"
+        },
+        "weather": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weather"
+        },
+        "weather_line": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weather Line"
+        }
+      },
+      "required": [
+        "scene",
+        "episode",
+        "source_line",
+        "space_id",
+        "variant_id",
+        "location",
+        "time_of_day"
+      ],
+      "title": "SceneUse",
+      "type": "object"
+    },
+    "SourceMap": {
+      "additionalProperties": false,
+      "properties": {
+        "encoding": {
+          "enum": [
+            "utf-8",
+            "utf-8-sig",
+            "utf-16le",
+            "utf-16be",
+            "gb18030",
+            "big5",
+            "binary",
+            "rtf"
+          ],
+          "title": "Encoding",
+          "type": "string"
+        },
+        "format": {
+          "enum": [
+            "txt",
+            "md",
+            "markdown",
+            "srt",
+            "vtt",
+            "ass",
+            "ssa",
+            "csv",
+            "tsv",
+            "fountain",
+            "fdx",
+            "docx",
+            "docm",
+            "dotx",
+            "doc",
+            "rtf",
+            "pdf",
+            "json"
+          ],
+          "title": "Format",
+          "type": "string"
+        },
+        "origins": {
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "maxItems": 50000,
+          "minItems": 1,
+          "title": "Origins",
+          "type": "array"
+        },
+        "raw_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Raw Sha256",
+          "type": "string"
+        },
+        "source_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Source Sha256",
+          "type": "string"
+        },
+        "warnings": {
+          "default": [],
+          "items": {
+            "pattern": "^第 [0-9]{1,3} 页无文本层，已跳过；如有图像文字请另做 OCR$",
+            "type": "string"
+          },
+          "maxItems": 500,
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "format",
+        "encoding",
+        "raw_sha256",
+        "source_sha256",
+        "origins"
+      ],
+      "title": "SourceMap",
+      "type": "object"
+    },
+    "Suggestion": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "left": {
+          "pattern": "^[cp][1-9][0-9]*\\.[1-9][0-9]*$",
+          "title": "Left",
+          "type": "string"
+        },
+        "reason": {
+          "enum": [
+            "explicit_alias",
+            "same_name",
+            "surname_title",
+            "bilingual",
+            "same_prop"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "right": {
+          "pattern": "^[cp][1-9][0-9]*\\.[1-9][0-9]*$",
+          "title": "Right",
+          "type": "string"
+        }
+      },
+      "required": [
+        "left",
+        "right",
+        "reason",
+        "evidence"
+      ],
+      "title": "Suggestion",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "conflicts": {
+      "items": {
+        "$ref": "#/$defs/Conflict"
+      },
+      "title": "Conflicts",
+      "type": "array"
+    },
+    "identities": {
+      "items": {
+        "$ref": "#/$defs/Identity"
+      },
+      "title": "Identities",
+      "type": "array"
+    },
+    "kind": {
+      "const": "jiang-theatre-continuity",
+      "title": "Kind",
+      "type": "string"
+    },
+    "pending": {
+      "items": {
+        "$ref": "#/$defs/Suggestion"
+      },
+      "title": "Pending",
+      "type": "array"
+    },
+    "review": {
+      "$ref": "#/$defs/ReviewSheet"
+    },
+    "scenes": {
+      "items": {
+        "$ref": "#/$defs/SceneUse"
+      },
+      "title": "Scenes",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source_lines": {
+      "minimum": 1,
+      "title": "Source Lines",
+      "type": "integer"
+    },
+    "source_map": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SourceMap"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "kind",
+    "schema_version",
+    "source_lines",
+    "review",
+    "identities",
+    "scenes",
+    "pending",
+    "conflicts"
+  ],
+  "title": "ContinuityReport",
+  "type": "object"
+}

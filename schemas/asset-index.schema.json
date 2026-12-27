@@ -1,0 +1,396 @@
+{
+  "$defs": {
+    "Candidate": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 40,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Name",
+          "type": "string"
+        },
+        "references": {
+          "items": {
+            "$ref": "#/$defs/Reference"
+          },
+          "minItems": 1,
+          "title": "References",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "references"
+      ],
+      "title": "Candidate",
+      "type": "object"
+    },
+    "Location": {
+      "additionalProperties": false,
+      "properties": {
+        "episode": {
+          "minimum": 1,
+          "title": "Episode",
+          "type": "integer"
+        },
+        "interior": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Interior"
+        },
+        "location": {
+          "maxLength": 100,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Location",
+          "type": "string"
+        },
+        "scene": {
+          "minimum": 1,
+          "title": "Scene",
+          "type": "integer"
+        },
+        "source_line": {
+          "minimum": 1,
+          "title": "Source Line",
+          "type": "integer"
+        },
+        "time_of_day": {
+          "enum": [
+            "晨",
+            "日",
+            "黄昏",
+            "夜"
+          ],
+          "title": "Time Of Day",
+          "type": "string"
+        }
+      },
+      "required": [
+        "episode",
+        "scene",
+        "source_line",
+        "location",
+        "time_of_day"
+      ],
+      "title": "Location",
+      "type": "object"
+    },
+    "Origin": {
+      "additionalProperties": false,
+      "description": "Inclusive coordinates in format-specific units. No absolute paths or source text.",
+      "properties": {
+        "cue": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cue"
+        },
+        "end": {
+          "minimum": 1,
+          "title": "End",
+          "type": "integer"
+        },
+        "end_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Ms"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page"
+        },
+        "record": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Record"
+        },
+        "start": {
+          "minimum": 1,
+          "title": "Start",
+          "type": "integer"
+        },
+        "start_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start Ms"
+        },
+        "table": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Table"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "Origin",
+      "type": "object"
+    },
+    "Reference": {
+      "additionalProperties": false,
+      "properties": {
+        "basis": {
+          "enum": [
+            "cast",
+            "speaker",
+            "action",
+            "dialogue",
+            "direction"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "episode": {
+          "minimum": 1,
+          "title": "Episode",
+          "type": "integer"
+        },
+        "line_id": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line Id"
+        },
+        "scene": {
+          "minimum": 1,
+          "title": "Scene",
+          "type": "integer"
+        },
+        "source_line": {
+          "minimum": 1,
+          "title": "Source Line",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "episode",
+        "scene",
+        "source_line",
+        "basis"
+      ],
+      "title": "Reference",
+      "type": "object"
+    },
+    "SourceMap": {
+      "additionalProperties": false,
+      "properties": {
+        "encoding": {
+          "enum": [
+            "utf-8",
+            "utf-8-sig",
+            "utf-16le",
+            "utf-16be",
+            "gb18030",
+            "big5",
+            "binary",
+            "rtf"
+          ],
+          "title": "Encoding",
+          "type": "string"
+        },
+        "format": {
+          "enum": [
+            "txt",
+            "md",
+            "markdown",
+            "srt",
+            "vtt",
+            "ass",
+            "ssa",
+            "csv",
+            "tsv",
+            "fountain",
+            "fdx",
+            "docx",
+            "docm",
+            "dotx",
+            "doc",
+            "rtf",
+            "pdf",
+            "json"
+          ],
+          "title": "Format",
+          "type": "string"
+        },
+        "origins": {
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "maxItems": 50000,
+          "minItems": 1,
+          "title": "Origins",
+          "type": "array"
+        },
+        "raw_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Raw Sha256",
+          "type": "string"
+        },
+        "source_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Source Sha256",
+          "type": "string"
+        },
+        "warnings": {
+          "default": [],
+          "items": {
+            "pattern": "^第 [0-9]{1,3} 页无文本层，已跳过；如有图像文字请另做 OCR$",
+            "type": "string"
+          },
+          "maxItems": 500,
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "format",
+        "encoding",
+        "raw_sha256",
+        "source_sha256",
+        "origins"
+      ],
+      "title": "SourceMap",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "characters": {
+      "items": {
+        "$ref": "#/$defs/Candidate"
+      },
+      "title": "Characters",
+      "type": "array"
+    },
+    "engine_version": {
+      "minLength": 1,
+      "title": "Engine Version",
+      "type": "string"
+    },
+    "kind": {
+      "const": "jiang-theatre-assets",
+      "title": "Kind",
+      "type": "string"
+    },
+    "props": {
+      "items": {
+        "$ref": "#/$defs/Candidate"
+      },
+      "title": "Props",
+      "type": "array"
+    },
+    "scenes": {
+      "items": {
+        "$ref": "#/$defs/Location"
+      },
+      "title": "Scenes",
+      "type": "array"
+    },
+    "schema_version": {
+      "enum": [
+        "1.0",
+        "1.1"
+      ],
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source_lines": {
+      "minimum": 1,
+      "title": "Source Lines",
+      "type": "integer"
+    },
+    "source_map": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SourceMap"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "source_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Source Sha256",
+      "type": "string"
+    }
+  },
+  "required": [
+    "kind",
+    "schema_version",
+    "engine_version",
+    "source_sha256",
+    "source_lines",
+    "characters",
+    "scenes",
+    "props"
+  ],
+  "title": "AssetIndex",
+  "type": "object"
+}

@@ -1,0 +1,57 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "include_layout": {
+      "default": true,
+      "title": "Include Layout",
+      "type": "boolean"
+    },
+    "max_audios": {
+      "default": 3,
+      "maximum": 16,
+      "minimum": 0,
+      "title": "Max Audios",
+      "type": "integer"
+    },
+    "max_images": {
+      "default": 9,
+      "maximum": 32,
+      "minimum": 1,
+      "title": "Max Images",
+      "type": "integer"
+    },
+    "max_ms": {
+      "default": 15000,
+      "maximum": 45000,
+      "minimum": 4000,
+      "title": "Max Ms",
+      "type": "integer"
+    },
+    "max_shots": {
+      "default": 12,
+      "maximum": 64,
+      "minimum": 1,
+      "title": "Max Shots",
+      "type": "integer"
+    },
+    "min_ms": {
+      "default": 0,
+      "maximum": 45000,
+      "minimum": 0,
+      "title": "Min Ms",
+      "type": "integer"
+    },
+    "preserve_segments": {
+      "default": true,
+      "title": "Preserve Segments",
+      "type": "boolean"
+    },
+    "require_audio": {
+      "default": false,
+      "title": "Require Audio",
+      "type": "boolean"
+    }
+  },
+  "title": "ProductionOptions",
+  "type": "object"
+}

@@ -1,0 +1,762 @@
+{
+  "$defs": {
+    "Beat": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "minimum": 1,
+          "title": "Count",
+          "type": "integer"
+        },
+        "excerpt": {
+          "maxLength": 240,
+          "minLength": 1,
+          "title": "Excerpt",
+          "type": "string"
+        },
+        "field": {
+          "enum": [
+            "text",
+            "emotion"
+          ],
+          "title": "Field",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "conflict",
+            "reveal",
+            "secret",
+            "breakdown",
+            "tender",
+            "closure",
+            "decision",
+            "discovery",
+            "reaction",
+            "action"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "line_id": {
+          "minimum": 1,
+          "title": "Line Id",
+          "type": "integer"
+        },
+        "source_line": {
+          "minimum": 1,
+          "title": "Source Line",
+          "type": "integer"
+        },
+        "span": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "minimum": 1,
+              "type": "integer"
+            }
+          ],
+          "title": "Span",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "source_line",
+        "line_id",
+        "field",
+        "span",
+        "count",
+        "excerpt"
+      ],
+      "title": "Beat",
+      "type": "object"
+    },
+    "EngineOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "aspect": {
+          "default": "9:16",
+          "enum": [
+            "9:16",
+            "16:9",
+            "4:3",
+            "1:1"
+          ],
+          "title": "Aspect",
+          "type": "string"
+        },
+        "episode_target_seconds": {
+          "default": 180,
+          "maximum": 3600,
+          "minimum": 30,
+          "title": "Episode Target Seconds",
+          "type": "number"
+        },
+        "max_dialogue_chars": {
+          "default": 72,
+          "maximum": 120,
+          "minimum": 24,
+          "title": "Max Dialogue Chars",
+          "type": "integer"
+        },
+        "pace_mode": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "vertical",
+            "standard",
+            "horizontal"
+          ],
+          "title": "Pace Mode",
+          "type": "string"
+        },
+        "seed": {
+          "default": "jiang-v1",
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Seed",
+          "type": "string"
+        },
+        "segment_seconds": {
+          "default": 15,
+          "maximum": 30,
+          "minimum": 15,
+          "title": "Segment Seconds",
+          "type": "number"
+        },
+        "style": {
+          "default": "都市电影感",
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Style",
+          "type": "string"
+        }
+      },
+      "title": "EngineOptions",
+      "type": "object"
+    },
+    "EpisodeInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "number": {
+          "minimum": 1,
+          "title": "Number",
+          "type": "integer"
+        },
+        "scene_numbers": {
+          "default": [],
+          "items": {
+            "type": "integer"
+          },
+          "title": "Scene Numbers",
+          "type": "array"
+        },
+        "source_line": {
+          "minimum": 1,
+          "title": "Source Line",
+          "type": "integer"
+        },
+        "title": {
+          "default": "",
+          "maxLength": 120,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "number",
+        "source_line"
+      ],
+      "title": "EpisodeInfo",
+      "type": "object"
+    },
+    "NarrativeUnit": {
+      "additionalProperties": false,
+      "properties": {
+        "beats": {
+          "items": {
+            "$ref": "#/$defs/Beat"
+          },
+          "title": "Beats",
+          "type": "array"
+        },
+        "boundary": {
+          "enum": [
+            "scene_start",
+            "speaker_change",
+            "mode_change",
+            "turn",
+            "limit"
+          ],
+          "title": "Boundary",
+          "type": "string"
+        },
+        "episode": {
+          "minimum": 1,
+          "title": "Episode",
+          "type": "integer"
+        },
+        "estimated_seconds": {
+          "exclusiveMinimum": 0,
+          "title": "Estimated Seconds",
+          "type": "number"
+        },
+        "lines": {
+          "items": {
+            "$ref": "#/$defs/SourceLine"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "title": "Lines",
+          "type": "array"
+        },
+        "ordinal": {
+          "minimum": 1,
+          "title": "Ordinal",
+          "type": "integer"
+        },
+        "primary": {
+          "anyOf": [
+            {
+              "enum": [
+                "conflict",
+                "reveal",
+                "secret",
+                "breakdown",
+                "tender",
+                "closure",
+                "decision",
+                "discovery",
+                "reaction",
+                "action"
+              ],
+              "type": "string"
+            },
+            {
+              "const": "neutral",
+              "type": "string"
+            }
+          ],
+          "title": "Primary"
+        },
+        "scene": {
+          "minimum": 1,
+          "title": "Scene",
+          "type": "integer"
+        },
+        "unit_id": {
+          "pattern": "^u[1-9][0-9]*$",
+          "title": "Unit Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "unit_id",
+        "episode",
+        "scene",
+        "ordinal",
+        "lines",
+        "beats",
+        "primary",
+        "boundary",
+        "estimated_seconds"
+      ],
+      "title": "NarrativeUnit",
+      "type": "object"
+    },
+    "Origin": {
+      "additionalProperties": false,
+      "description": "Inclusive coordinates in format-specific units. No absolute paths or source text.",
+      "properties": {
+        "cue": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cue"
+        },
+        "end": {
+          "minimum": 1,
+          "title": "End",
+          "type": "integer"
+        },
+        "end_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Ms"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page"
+        },
+        "record": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Record"
+        },
+        "start": {
+          "minimum": 1,
+          "title": "Start",
+          "type": "integer"
+        },
+        "start_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start Ms"
+        },
+        "table": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Table"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "Origin",
+      "type": "object"
+    },
+    "SceneBoundary": {
+      "additionalProperties": false,
+      "properties": {
+        "body_count": {
+          "minimum": 0,
+          "title": "Body Count",
+          "type": "integer"
+        },
+        "episode": {
+          "minimum": 1,
+          "title": "Episode",
+          "type": "integer"
+        },
+        "header": {
+          "maxLength": 200,
+          "title": "Header",
+          "type": "string"
+        },
+        "line_ids": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "title": "Line Ids",
+          "type": "array"
+        },
+        "scene": {
+          "minimum": 1,
+          "title": "Scene",
+          "type": "integer"
+        },
+        "source_line": {
+          "minimum": 1,
+          "title": "Source Line",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "episode",
+        "scene",
+        "source_line",
+        "header",
+        "body_count",
+        "line_ids"
+      ],
+      "title": "SceneBoundary",
+      "type": "object"
+    },
+    "ShotLink": {
+      "additionalProperties": false,
+      "properties": {
+        "card_ids": {
+          "default": [],
+          "items": {
+            "pattern": "^(character\\.c\\d+\\.\\d+|look\\.c\\d+\\.\\d+\\.v\\d+|scene\\.s\\d+\\.v\\d+|prop\\.p\\d+\\.\\d+\\.v\\d+)$",
+            "type": "string"
+          },
+          "title": "Card Ids",
+          "type": "array"
+        },
+        "line_ids": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "title": "Line Ids",
+          "type": "array"
+        },
+        "segment_id": {
+          "minimum": 1,
+          "title": "Segment Id",
+          "type": "integer"
+        },
+        "shot_id": {
+          "minimum": 1,
+          "title": "Shot Id",
+          "type": "integer"
+        },
+        "unit_ids": {
+          "items": {
+            "pattern": "^u[1-9][0-9]*$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Unit Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "segment_id",
+        "shot_id",
+        "unit_ids",
+        "line_ids"
+      ],
+      "title": "ShotLink",
+      "type": "object"
+    },
+    "SourceLine": {
+      "additionalProperties": false,
+      "properties": {
+        "emotion": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Emotion"
+        },
+        "kind": {
+          "enum": [
+            "dialogue",
+            "action"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "line_id": {
+          "minimum": 1,
+          "title": "Line Id",
+          "type": "integer"
+        },
+        "source_line": {
+          "minimum": 1,
+          "title": "Source Line",
+          "type": "integer"
+        },
+        "speaker": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Speaker"
+        },
+        "text": {
+          "maxLength": 100000,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "voice": {
+          "default": "say",
+          "enum": [
+            "say",
+            "vo"
+          ],
+          "title": "Voice",
+          "type": "string"
+        }
+      },
+      "required": [
+        "line_id",
+        "source_line",
+        "kind",
+        "text"
+      ],
+      "title": "SourceLine",
+      "type": "object"
+    },
+    "SourceMap": {
+      "additionalProperties": false,
+      "properties": {
+        "encoding": {
+          "enum": [
+            "utf-8",
+            "utf-8-sig",
+            "utf-16le",
+            "utf-16be",
+            "gb18030",
+            "big5",
+            "binary",
+            "rtf"
+          ],
+          "title": "Encoding",
+          "type": "string"
+        },
+        "format": {
+          "enum": [
+            "txt",
+            "md",
+            "markdown",
+            "srt",
+            "vtt",
+            "ass",
+            "ssa",
+            "csv",
+            "tsv",
+            "fountain",
+            "fdx",
+            "docx",
+            "docm",
+            "dotx",
+            "doc",
+            "rtf",
+            "pdf",
+            "json"
+          ],
+          "title": "Format",
+          "type": "string"
+        },
+        "origins": {
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "maxItems": 50000,
+          "minItems": 1,
+          "title": "Origins",
+          "type": "array"
+        },
+        "raw_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Raw Sha256",
+          "type": "string"
+        },
+        "source_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Source Sha256",
+          "type": "string"
+        },
+        "warnings": {
+          "default": [],
+          "items": {
+            "pattern": "^第 [0-9]{1,3} 页无文本层，已跳过；如有图像文字请另做 OCR$",
+            "type": "string"
+          },
+          "maxItems": 500,
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "format",
+        "encoding",
+        "raw_sha256",
+        "source_sha256",
+        "origins"
+      ],
+      "title": "SourceMap",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "engine_version": {
+      "minLength": 1,
+      "title": "Engine Version",
+      "type": "string"
+    },
+    "episodes": {
+      "items": {
+        "$ref": "#/$defs/EpisodeInfo"
+      },
+      "minItems": 1,
+      "title": "Episodes",
+      "type": "array"
+    },
+    "kind": {
+      "const": "jiang-theatre-beat-plan",
+      "title": "Kind",
+      "type": "string"
+    },
+    "options": {
+      "$ref": "#/$defs/EngineOptions"
+    },
+    "pack_digest": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Pack Digest"
+    },
+    "rules_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Rules Version",
+      "type": "string"
+    },
+    "scenes": {
+      "items": {
+        "$ref": "#/$defs/SceneBoundary"
+      },
+      "minItems": 1,
+      "title": "Scenes",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "shots": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ShotLink"
+      },
+      "title": "Shots",
+      "type": "array"
+    },
+    "source_body_lines": {
+      "items": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "minItems": 1,
+      "title": "Source Body Lines",
+      "type": "array"
+    },
+    "source_lines": {
+      "minimum": 1,
+      "title": "Source Lines",
+      "type": "integer"
+    },
+    "source_map": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SourceMap"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "source_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Source Sha256",
+      "type": "string"
+    },
+    "storyboard_digest": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Storyboard Digest"
+    },
+    "units": {
+      "items": {
+        "$ref": "#/$defs/NarrativeUnit"
+      },
+      "minItems": 1,
+      "title": "Units",
+      "type": "array"
+    },
+    "warnings": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "kind",
+    "schema_version",
+    "engine_version",
+    "source_sha256",
+    "source_lines",
+    "options",
+    "episodes",
+    "scenes",
+    "units",
+    "source_body_lines"
+  ],
+  "title": "BeatPlan",
+  "type": "object"
+}

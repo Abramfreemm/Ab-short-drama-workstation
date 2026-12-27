@@ -1,0 +1,93 @@
+{
+  "$defs": {
+    "Decision": {
+      "additionalProperties": false,
+      "properties": {
+        "decision": {
+          "enum": [
+            "pending",
+            "same",
+            "different"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "left": {
+          "pattern": "^[cp][1-9][0-9]*\\.[1-9][0-9]*$",
+          "title": "Left",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "maxLength": 300,
+          "title": "Note",
+          "type": "string"
+        },
+        "right": {
+          "pattern": "^[cp][1-9][0-9]*\\.[1-9][0-9]*$",
+          "title": "Right",
+          "type": "string"
+        }
+      },
+      "required": [
+        "left",
+        "right",
+        "decision"
+      ],
+      "title": "Decision",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "decisions": {
+      "items": {
+        "$ref": "#/$defs/Decision"
+      },
+      "title": "Decisions",
+      "type": "array"
+    },
+    "engine_version": {
+      "minLength": 1,
+      "title": "Engine Version",
+      "type": "string"
+    },
+    "kind": {
+      "const": "jiang-theatre-identity-review",
+      "title": "Kind",
+      "type": "string"
+    },
+    "mapping_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Mapping Sha256"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Source Sha256",
+      "type": "string"
+    }
+  },
+  "required": [
+    "kind",
+    "schema_version",
+    "engine_version",
+    "source_sha256",
+    "decisions"
+  ],
+  "title": "ReviewSheet",
+  "type": "object"
+}

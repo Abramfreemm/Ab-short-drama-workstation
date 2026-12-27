@@ -1,0 +1,424 @@
+{
+  "$defs": {
+    "EngineOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "aspect": {
+          "default": "9:16",
+          "enum": [
+            "9:16",
+            "16:9",
+            "4:3",
+            "1:1"
+          ],
+          "title": "Aspect",
+          "type": "string"
+        },
+        "episode_target_seconds": {
+          "default": 180,
+          "maximum": 3600,
+          "minimum": 30,
+          "title": "Episode Target Seconds",
+          "type": "number"
+        },
+        "max_dialogue_chars": {
+          "default": 72,
+          "maximum": 120,
+          "minimum": 24,
+          "title": "Max Dialogue Chars",
+          "type": "integer"
+        },
+        "pace_mode": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "vertical",
+            "standard",
+            "horizontal"
+          ],
+          "title": "Pace Mode",
+          "type": "string"
+        },
+        "seed": {
+          "default": "jiang-v1",
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Seed",
+          "type": "string"
+        },
+        "segment_seconds": {
+          "default": 15,
+          "maximum": 30,
+          "minimum": 15,
+          "title": "Segment Seconds",
+          "type": "number"
+        },
+        "style": {
+          "default": "都市电影感",
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Style",
+          "type": "string"
+        }
+      },
+      "title": "EngineOptions",
+      "type": "object"
+    },
+    "EpisodeTiming": {
+      "additionalProperties": false,
+      "properties": {
+        "compressed": {
+          "title": "Compressed",
+          "type": "boolean"
+        },
+        "effective_seconds": {
+          "minimum": 0,
+          "title": "Effective Seconds",
+          "type": "number"
+        },
+        "episode": {
+          "minimum": 1,
+          "title": "Episode",
+          "type": "integer"
+        },
+        "feasible": {
+          "title": "Feasible",
+          "type": "boolean"
+        },
+        "fit": {
+          "exclusiveMinimum": 0,
+          "title": "Fit",
+          "type": "number"
+        },
+        "natural_seconds": {
+          "minimum": 0,
+          "title": "Natural Seconds",
+          "type": "number"
+        },
+        "target_seconds": {
+          "exclusiveMinimum": 0,
+          "title": "Target Seconds",
+          "type": "number"
+        }
+      },
+      "required": [
+        "episode",
+        "target_seconds",
+        "natural_seconds",
+        "effective_seconds",
+        "fit",
+        "compressed",
+        "feasible"
+      ],
+      "title": "EpisodeTiming",
+      "type": "object"
+    },
+    "LightingDesign": {
+      "additionalProperties": false,
+      "properties": {
+        "beat": {
+          "title": "Beat",
+          "type": "string"
+        },
+        "color_temperature": {
+          "maximum": 9000,
+          "minimum": 2000,
+          "title": "Color Temperature",
+          "type": "integer"
+        },
+        "darkness": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Darkness",
+          "type": "number"
+        },
+        "intimacy": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Intimacy",
+          "type": "integer"
+        },
+        "light_ratio": {
+          "maximum": 12,
+          "minimum": 2,
+          "title": "Light Ratio",
+          "type": "number"
+        },
+        "motivation": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Motivation",
+          "type": "string"
+        },
+        "pressure": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Pressure",
+          "type": "integer"
+        },
+        "shadow_softness": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Shadow Softness",
+          "type": "number"
+        },
+        "signals": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Signals",
+          "type": "array"
+        },
+        "tension": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Tension",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "beat",
+        "signals",
+        "tension",
+        "pressure",
+        "intimacy",
+        "light_ratio",
+        "color_temperature",
+        "darkness",
+        "shadow_softness",
+        "motivation"
+      ],
+      "title": "LightingDesign",
+      "type": "object"
+    },
+    "Segment": {
+      "additionalProperties": false,
+      "properties": {
+        "duration": {
+          "exclusiveMinimum": 0,
+          "title": "Duration",
+          "type": "number"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "title": "End",
+          "type": "number"
+        },
+        "episode": {
+          "minimum": 1,
+          "title": "Episode",
+          "type": "integer"
+        },
+        "lighting": {
+          "$ref": "#/$defs/LightingDesign"
+        },
+        "line_ids": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Line Ids",
+          "type": "array"
+        },
+        "presence": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Presence",
+          "type": "array"
+        },
+        "scene": {
+          "minimum": 1,
+          "title": "Scene",
+          "type": "integer"
+        },
+        "segment_id": {
+          "minimum": 1,
+          "title": "Segment Id",
+          "type": "integer"
+        },
+        "shots": {
+          "items": {
+            "$ref": "#/$defs/Shot"
+          },
+          "title": "Shots",
+          "type": "array"
+        },
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "number"
+        }
+      },
+      "required": [
+        "segment_id",
+        "episode",
+        "scene",
+        "start",
+        "end",
+        "duration",
+        "line_ids",
+        "presence",
+        "shots",
+        "lighting"
+      ],
+      "title": "Segment",
+      "type": "object"
+    },
+    "Shot": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "duration": {
+          "exclusiveMinimum": 0,
+          "title": "Duration",
+          "type": "number"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "title": "End",
+          "type": "number"
+        },
+        "index": {
+          "minimum": 1,
+          "title": "Index",
+          "type": "integer"
+        },
+        "line_ids": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Line Ids",
+          "type": "array"
+        },
+        "movement": {
+          "enum": [
+            "固定",
+            "缓慢推近",
+            "横移",
+            "跟随",
+            "手持",
+            "缓慢拉远"
+          ],
+          "title": "Movement",
+          "type": "string"
+        },
+        "segment_id": {
+          "minimum": 1,
+          "title": "Segment Id",
+          "type": "integer"
+        },
+        "shot_id": {
+          "minimum": 1,
+          "title": "Shot Id",
+          "type": "integer"
+        },
+        "shot_size": {
+          "enum": [
+            "远景",
+            "全景",
+            "中景",
+            "近景",
+            "特写",
+            "细节"
+          ],
+          "title": "Shot Size",
+          "type": "string"
+        },
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "number"
+        },
+        "subject": {
+          "default": "",
+          "maxLength": 40,
+          "title": "Subject",
+          "type": "string"
+        }
+      },
+      "required": [
+        "shot_id",
+        "segment_id",
+        "index",
+        "start",
+        "end",
+        "duration",
+        "shot_size",
+        "movement",
+        "line_ids",
+        "description"
+      ],
+      "title": "Shot",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "engine_version": {
+      "default": "0.3.0",
+      "title": "Engine Version",
+      "type": "string"
+    },
+    "episode_timings": {
+      "items": {
+        "$ref": "#/$defs/EpisodeTiming"
+      },
+      "title": "Episode Timings",
+      "type": "array"
+    },
+    "options": {
+      "$ref": "#/$defs/EngineOptions"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "segments": {
+      "items": {
+        "$ref": "#/$defs/Segment"
+      },
+      "title": "Segments",
+      "type": "array"
+    },
+    "source_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Source Sha256",
+      "type": "string"
+    },
+    "total_seconds": {
+      "minimum": 0,
+      "title": "Total Seconds",
+      "type": "number"
+    },
+    "total_shots": {
+      "minimum": 0,
+      "title": "Total Shots",
+      "type": "integer"
+    },
+    "warnings": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "source_sha256",
+    "options",
+    "segments",
+    "episode_timings",
+    "total_seconds",
+    "total_shots"
+  ],
+  "title": "Storyboard",
+  "type": "object"
+}

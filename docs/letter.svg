@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="855" viewBox="0 0 1600 855" role="img" aria-labelledby="title desc" xml:lang="zh-CN">
+<title id="title">场 1　内 客厅 夜 · 导演版 V1 · 情绪曲线</title>
+<desc id="desc">2 组　13 片　/　22.460 秒。横轴为原时码，纵轴为情绪强度 0–100。密集处抽标组号和片号，相邻峰值标高者。</desc>
+<rect width="100%" height="100%" fill="#f6f7f5"/>
+<g font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+<text x="56" y="43" font-size="18" text-anchor="start" fill="#506670">匠之剧场　/　情绪曲线</text>
+<text x="1544" y="43" font-size="18" text-anchor="end" fill="#506670">2 组　13 片　/　22.460 秒</text>
+<text x="54" y="94" font-size="30" text-anchor="start" fill="#19333e" font-weight="700">场 1　内 客厅 夜 · 导演版 V1</text>
+<path d="M56 115H1544" stroke="#d4dee0"/>
+<rect x="144" y="176" width="1320" height="400" fill="white"/>
+<text x="118" y="582" font-size="18" text-anchor="end" fill="#506670">0</text>
+<path d="M144 576H1464" stroke="#dce4e6"/>
+<text x="118" y="502" font-size="18" text-anchor="end" fill="#506670">20</text>
+<path d="M144 496H1464" stroke="#dce4e6"/>
+<text x="118" y="422" font-size="18" text-anchor="end" fill="#506670">40</text>
+<path d="M144 416H1464" stroke="#dce4e6"/>
+<text x="118" y="342" font-size="18" text-anchor="end" fill="#506670">60</text>
+<path d="M144 336H1464" stroke="#dce4e6"/>
+<text x="118" y="262" font-size="18" text-anchor="end" fill="#506670">80</text>
+<path d="M144 256H1464" stroke="#dce4e6"/>
+<text x="118" y="182" font-size="18" text-anchor="end" fill="#506670">100</text>
+<path d="M144 176H1464" stroke="#dce4e6"/>
+<text x="96" y="142" font-size="17" text-anchor="end" fill="#506670">生成组</text>
+<path d="M144 176V576" stroke="#adbcc1" stroke-dasharray="5 6"/>
+<text x="436.063224" y="142" font-size="17" text-anchor="middle" fill="#19333e" font-weight="700">G1</text>
+<path d="M728.126447 176V576" stroke="#adbcc1" stroke-dasharray="5 6"/>
+<text x="1096.063224" y="142" font-size="17" text-anchor="middle" fill="#19333e" font-weight="700">G2</text>
+<path d="M144 156H1464M144 150v12M728.126447 150v12M1464 150v12" stroke="#82999f" fill="none"/>
+<path d="M874 84h64" stroke="#0069a5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="952" y="91" font-size="20" text-anchor="start" fill="#19333e" font-weight="700">张力</text>
+<polyline points="144,448 211.586821,448 339.355298,440 406.119323,424 472.883348,444 634.092609,292 728.126447,320 879.991095,264 947.577916,340 1035.382012,320 1102.968833,372 1283.690116,464 1369.378451,456 1464,452" stroke="#0069a5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"><title>张力</title></polyline>
+<path d="M1040 84h64" stroke="#b84900" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-dasharray="14 9"/>
+<text x="1118" y="91" font-size="20" text-anchor="start" fill="#19333e" font-weight="700">压迫</text>
+<polyline points="144,464 211.586821,464 339.355298,456 406.119323,444 472.883348,460 634.092609,344 728.126447,364 879.991095,304 947.577916,368 1035.382012,364 1102.968833,404 1283.690116,480 1369.378451,472 1464,468" stroke="#b84900" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-dasharray="14 9"><title>压迫</title></polyline>
+<path d="M1206 84h64" stroke="#00765d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-dasharray="2 8"/>
+<text x="1284" y="91" font-size="20" text-anchor="start" fill="#19333e" font-weight="700">亲密</text>
+<polyline points="144,512 211.586821,512 339.355298,500 406.119323,504 472.883348,508 634.092609,512 728.126447,512 879.991095,536 947.577916,528 1035.382012,488 1102.968833,496 1283.690116,336 1369.378451,416 1464,464" stroke="#00765d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-dasharray="2 8"><title>亲密</title></polyline>
+<path d="M1390 75l9 9 -9 9 -9 -9Z" fill="#19333e" stroke="white" stroke-width="2"/>
+<text x="1412" y="91" font-size="20" text-anchor="start" fill="#19333e" font-weight="700">峰值 4</text>
+<path d="M634.092609 283l9 9 -9 9 -9 -9Z" fill="#19333e" stroke="white" stroke-width="2"/>
+<path d="M879.991095 255l9 9 -9 9 -9 -9Z" fill="#19333e" stroke="white" stroke-width="2"/>
+<path d="M1035.382012 311l9 9 -9 9 -9 -9Z" fill="#19333e" stroke="white" stroke-width="2"/>
+<path d="M1283.690116 327l9 9 -9 9 -9 -9Z" fill="#19333e" stroke="white" stroke-width="2"/>
+<text x="118" y="616" font-size="17" text-anchor="end" fill="#506670">强调</text>
+<path d="M144 610H1464" stroke="#dce4e6" stroke-width="2"/>
+<path id="accent" d="M728.126447 610H879.991095M1102.968833 610H1283.690116" fill="none" stroke="#ab6600" stroke-width="10"/>
+<text x="118" y="650" font-size="17" text-anchor="end" fill="#506670">含暗态</text>
+<path d="M144 644H1464" stroke="#dce4e6" stroke-width="2"/>
+<path id="dark" d="M144 644H211.586821M1369.378451 644H1464" fill="none" stroke="#334650" stroke-width="10"/>
+<path d="M144 653v10" stroke="#82999f"/>
+<text x="144" y="687" font-size="18" text-anchor="middle" fill="#19333e" font-weight="700">场首</text>
+<text x="144" y="713" font-size="17" text-anchor="middle" fill="#506670">00:00.000</text>
+<text x="144" y="739" font-size="17" text-anchor="middle" fill="#506670">32 / 28 / 16</text>
+<path d="M339.355298 653v10" stroke="#82999f"/>
+<text x="339.355298" y="687" font-size="18" text-anchor="middle" fill="#19333e" font-weight="700">F2 · C2</text>
+<text x="339.355298" y="713" font-size="17" text-anchor="middle" fill="#506670">00:03.324</text>
+<text x="339.355298" y="739" font-size="17" text-anchor="middle" fill="#506670">34 / 30 / 19</text>
+<path d="M634.092609 653v10" stroke="#82999f"/>
+<text x="634.092609" y="687" font-size="18" text-anchor="middle" fill="#19333e" font-weight="700">F5 · C5</text>
+<text x="634.092609" y="713" font-size="17" text-anchor="middle" fill="#506670">00:08.339</text>
+<text x="634.092609" y="739" font-size="17" text-anchor="middle" fill="#506670">71 / 58 / 16</text>
+<path d="M879.991095 653v10" stroke="#82999f"/>
+<text x="879.991095" y="687" font-size="18" text-anchor="middle" fill="#19333e" font-weight="700">F7 · C7</text>
+<text x="879.991095" y="713" font-size="17" text-anchor="middle" fill="#506670">00:12.523</text>
+<text x="879.991095" y="739" font-size="17" text-anchor="middle" fill="#506670">78 / 68 / 10</text>
+<path d="M1035.382012 653v10" stroke="#82999f"/>
+<text x="1035.382012" y="687" font-size="18" text-anchor="middle" fill="#19333e" font-weight="700">F9 · C9</text>
+<text x="1035.382012" y="713" font-size="17" text-anchor="middle" fill="#506670">00:15.167</text>
+<text x="1035.382012" y="739" font-size="17" text-anchor="middle" fill="#506670">64 / 53 / 22</text>
+<path d="M1283.690116 653v10" stroke="#82999f"/>
+<text x="1283.690116" y="687" font-size="18" text-anchor="middle" fill="#19333e" font-weight="700">F11 · C11</text>
+<text x="1283.690116" y="713" font-size="17" text-anchor="middle" fill="#506670">00:19.392</text>
+<text x="1283.690116" y="739" font-size="17" text-anchor="middle" fill="#506670">28 / 24 / 60</text>
+<path d="M1464 653v10" stroke="#82999f"/>
+<text x="1464" y="687" font-size="18" text-anchor="middle" fill="#19333e" font-weight="700">F13 · C13</text>
+<text x="1464" y="713" font-size="17" text-anchor="middle" fill="#506670">00:22.460</text>
+<text x="1464" y="739" font-size="17" text-anchor="middle" fill="#506670">31 / 27 / 28</text>
+<path d="M56 763H1544" stroke="#d4dee0"/>
+<text x="56" y="797" font-size="17" text-anchor="start" fill="#506670">F 原文片 · C 摄影镜　/　折线连接片尾值，依次为张力、压迫、亲密。</text>
+<text x="1544" y="797" font-size="17" text-anchor="end" fill="#506670">情绪强度为创作参考，不是测光结果。</text>
+<text x="56" y="826" font-size="17" text-anchor="start" fill="#506670">暗态标记为涉及黑场或主光待核的原文片，非持续时间。</text>
+</g></svg>

@@ -1,0 +1,62 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# Tests and quality
+.pytest_cache/
+pytest-of-*/
+.hypothesis/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# Local data and credentials
+.env
+.env.*
+!.env.example
+*.local.json
+secrets.*
+credentials.*
+output/
+artifacts/
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Never commit private screenplay libraries
+private-corpus/
+projects/
+media/
+.workbuddy/
+.dsh/
+*.db
+*.db-*
+*.sqlite*
+*.pem
+*.key
+*.p12
+*.pfx
+*.whl
+*.tar.gz
+*.zip
+*.log
+*.mp4
+*.mov
+*.wav
+*.mp3
+*.m4a
+*.webm
+*.aac
+*.webp
+.coverage.*
+.envrc

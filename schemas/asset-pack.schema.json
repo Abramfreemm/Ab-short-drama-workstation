@@ -1,0 +1,924 @@
+{
+  "$defs": {
+    "AssetCard": {
+      "additionalProperties": false,
+      "properties": {
+        "aliases": {
+          "default": [],
+          "items": {
+            "maxLength": 160,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Aliases",
+          "type": "array"
+        },
+        "generated": {
+          "$ref": "#/$defs/Prompts"
+        },
+        "id": {
+          "pattern": "^(character\\.c\\d+\\.\\d+|look\\.c\\d+\\.\\d+\\.v\\d+|scene\\.s\\d+\\.v\\d+|prop\\.p\\d+\\.\\d+\\.v\\d+)$",
+          "title": "Id",
+          "type": "string"
+        },
+        "inherited_design": {
+          "anyOf": [
+            {
+              "maxLength": 700,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Inherited Design"
+        },
+        "kind": {
+          "enum": [
+            "character",
+            "look",
+            "scene",
+            "prop"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "manual": {
+          "$ref": "#/$defs/Manual"
+        },
+        "name": {
+          "maxLength": 160,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Name",
+          "type": "string"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "pattern": "^(character\\.c\\d+\\.\\d+|look\\.c\\d+\\.\\d+\\.v\\d+|scene\\.s\\d+\\.v\\d+|prop\\.p\\d+\\.\\d+\\.v\\d+)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Id"
+        },
+        "prompts": {
+          "$ref": "#/$defs/Prompts"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "style": {
+          "maxLength": 160,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Style",
+          "type": "string"
+        },
+        "traits": {
+          "items": {
+            "$ref": "#/$defs/Trait"
+          },
+          "title": "Traits",
+          "type": "array"
+        },
+        "uses": {
+          "items": {
+            "$ref": "#/$defs/Usage"
+          },
+          "minItems": 1,
+          "title": "Uses",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "traits",
+        "uses",
+        "style",
+        "manual",
+        "generated",
+        "prompts",
+        "revision"
+      ],
+      "title": "AssetCard",
+      "type": "object"
+    },
+    "Conflict": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "holder_mismatch",
+            "use_after_consumption",
+            "self_transfer"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "observation": {
+          "pattern": "^[cp][1-9][0-9]*\\.[1-9][0-9]*$",
+          "title": "Observation",
+          "type": "string"
+        },
+        "previous_line": {
+          "minimum": 1,
+          "title": "Previous Line",
+          "type": "integer"
+        },
+        "source_line": {
+          "minimum": 1,
+          "title": "Source Line",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "code",
+        "observation",
+        "source_line",
+        "previous_line"
+      ],
+      "title": "Conflict",
+      "type": "object"
+    },
+    "Decision": {
+      "additionalProperties": false,
+      "properties": {
+        "decision": {
+          "enum": [
+            "pending",
+            "same",
+            "different"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "left": {
+          "pattern": "^[cp][1-9][0-9]*\\.[1-9][0-9]*$",
+          "title": "Left",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "maxLength": 300,
+          "title": "Note",
+          "type": "string"
+        },
+        "right": {
+          "pattern": "^[cp][1-9][0-9]*\\.[1-9][0-9]*$",
+          "title": "Right",
+          "type": "string"
+        }
+      },
+      "required": [
+        "left",
+        "right",
+        "decision"
+      ],
+      "title": "Decision",
+      "type": "object"
+    },
+    "EngineOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "aspect": {
+          "default": "9:16",
+          "enum": [
+            "9:16",
+            "16:9",
+            "4:3",
+            "1:1"
+          ],
+          "title": "Aspect",
+          "type": "string"
+        },
+        "episode_target_seconds": {
+          "default": 180,
+          "maximum": 3600,
+          "minimum": 30,
+          "title": "Episode Target Seconds",
+          "type": "number"
+        },
+        "max_dialogue_chars": {
+          "default": 72,
+          "maximum": 120,
+          "minimum": 24,
+          "title": "Max Dialogue Chars",
+          "type": "integer"
+        },
+        "pace_mode": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "vertical",
+            "standard",
+            "horizontal"
+          ],
+          "title": "Pace Mode",
+          "type": "string"
+        },
+        "seed": {
+          "default": "jiang-v1",
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Seed",
+          "type": "string"
+        },
+        "segment_seconds": {
+          "default": 15,
+          "maximum": 30,
+          "minimum": 15,
+          "title": "Segment Seconds",
+          "type": "number"
+        },
+        "style": {
+          "default": "都市电影感",
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Style",
+          "type": "string"
+        }
+      },
+      "title": "EngineOptions",
+      "type": "object"
+    },
+    "Manual": {
+      "additionalProperties": false,
+      "properties": {
+        "design": {
+          "anyOf": [
+            {
+              "maxLength": 700,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Design"
+        },
+        "locked": {
+          "default": false,
+          "title": "Locked",
+          "type": "boolean"
+        },
+        "natural": {
+          "anyOf": [
+            {
+              "maxLength": 8000,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Natural"
+        },
+        "negative": {
+          "anyOf": [
+            {
+              "maxLength": 8000,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Negative"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "maxLength": 8000,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tags"
+        }
+      },
+      "title": "Manual",
+      "type": "object"
+    },
+    "Origin": {
+      "additionalProperties": false,
+      "description": "Inclusive coordinates in format-specific units. No absolute paths or source text.",
+      "properties": {
+        "cue": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cue"
+        },
+        "end": {
+          "minimum": 1,
+          "title": "End",
+          "type": "integer"
+        },
+        "end_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Ms"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page"
+        },
+        "record": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Record"
+        },
+        "start": {
+          "minimum": 1,
+          "title": "Start",
+          "type": "integer"
+        },
+        "start_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start Ms"
+        },
+        "table": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Table"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "Origin",
+      "type": "object"
+    },
+    "Prompts": {
+      "additionalProperties": false,
+      "properties": {
+        "natural": {
+          "maxLength": 8000,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Natural",
+          "type": "string"
+        },
+        "negative": {
+          "maxLength": 8000,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Negative",
+          "type": "string"
+        },
+        "tags": {
+          "maxLength": 8000,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Tags",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tags",
+        "natural",
+        "negative"
+      ],
+      "title": "Prompts",
+      "type": "object"
+    },
+    "ReviewSheet": {
+      "additionalProperties": false,
+      "properties": {
+        "decisions": {
+          "items": {
+            "$ref": "#/$defs/Decision"
+          },
+          "title": "Decisions",
+          "type": "array"
+        },
+        "engine_version": {
+          "minLength": 1,
+          "title": "Engine Version",
+          "type": "string"
+        },
+        "kind": {
+          "const": "jiang-theatre-identity-review",
+          "title": "Kind",
+          "type": "string"
+        },
+        "mapping_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mapping Sha256"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "source_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Source Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "schema_version",
+        "engine_version",
+        "source_sha256",
+        "decisions"
+      ],
+      "title": "ReviewSheet",
+      "type": "object"
+    },
+    "ShotAssets": {
+      "additionalProperties": false,
+      "properties": {
+        "card_ids": {
+          "items": {
+            "pattern": "^(character\\.c\\d+\\.\\d+|look\\.c\\d+\\.\\d+\\.v\\d+|scene\\.s\\d+\\.v\\d+|prop\\.p\\d+\\.\\d+\\.v\\d+)$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Card Ids",
+          "type": "array"
+        },
+        "episode": {
+          "minimum": 1,
+          "title": "Episode",
+          "type": "integer"
+        },
+        "line_ids": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "title": "Line Ids",
+          "type": "array"
+        },
+        "scene": {
+          "minimum": 1,
+          "title": "Scene",
+          "type": "integer"
+        },
+        "shot_id": {
+          "minimum": 1,
+          "title": "Shot Id",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "episode",
+        "scene",
+        "shot_id",
+        "line_ids",
+        "card_ids"
+      ],
+      "title": "ShotAssets",
+      "type": "object"
+    },
+    "SourceMap": {
+      "additionalProperties": false,
+      "properties": {
+        "encoding": {
+          "enum": [
+            "utf-8",
+            "utf-8-sig",
+            "utf-16le",
+            "utf-16be",
+            "gb18030",
+            "big5",
+            "binary",
+            "rtf"
+          ],
+          "title": "Encoding",
+          "type": "string"
+        },
+        "format": {
+          "enum": [
+            "txt",
+            "md",
+            "markdown",
+            "srt",
+            "vtt",
+            "ass",
+            "ssa",
+            "csv",
+            "tsv",
+            "fountain",
+            "fdx",
+            "docx",
+            "docm",
+            "dotx",
+            "doc",
+            "rtf",
+            "pdf",
+            "json"
+          ],
+          "title": "Format",
+          "type": "string"
+        },
+        "origins": {
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "maxItems": 50000,
+          "minItems": 1,
+          "title": "Origins",
+          "type": "array"
+        },
+        "raw_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Raw Sha256",
+          "type": "string"
+        },
+        "source_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Source Sha256",
+          "type": "string"
+        },
+        "warnings": {
+          "default": [],
+          "items": {
+            "pattern": "^第 [0-9]{1,3} 页无文本层，已跳过；如有图像文字请另做 OCR$",
+            "type": "string"
+          },
+          "maxItems": 500,
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "format",
+        "encoding",
+        "raw_sha256",
+        "source_sha256",
+        "origins"
+      ],
+      "title": "SourceMap",
+      "type": "object"
+    },
+    "Suggestion": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "left": {
+          "pattern": "^[cp][1-9][0-9]*\\.[1-9][0-9]*$",
+          "title": "Left",
+          "type": "string"
+        },
+        "reason": {
+          "enum": [
+            "explicit_alias",
+            "same_name",
+            "surname_title",
+            "bilingual",
+            "same_prop"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "right": {
+          "pattern": "^[cp][1-9][0-9]*\\.[1-9][0-9]*$",
+          "title": "Right",
+          "type": "string"
+        }
+      },
+      "required": [
+        "left",
+        "right",
+        "reason",
+        "evidence"
+      ],
+      "title": "Suggestion",
+      "type": "object"
+    },
+    "Trait": {
+      "additionalProperties": false,
+      "properties": {
+        "basis": {
+          "enum": [
+            "literal",
+            "rule"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "field": {
+          "enum": [
+            "face",
+            "build",
+            "distinctive",
+            "age",
+            "look",
+            "makeup",
+            "hair",
+            "injury",
+            "location",
+            "time",
+            "interior",
+            "weather",
+            "layout",
+            "furniture",
+            "material",
+            "color",
+            "size",
+            "shape",
+            "condition",
+            "detail"
+          ],
+          "title": "Field",
+          "type": "string"
+        },
+        "source_line": {
+          "minimum": 1,
+          "title": "Source Line",
+          "type": "integer"
+        },
+        "value": {
+          "maxLength": 160,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "field",
+        "value",
+        "basis",
+        "source_line"
+      ],
+      "title": "Trait",
+      "type": "object"
+    },
+    "Usage": {
+      "additionalProperties": false,
+      "properties": {
+        "basis": {
+          "enum": [
+            "scene",
+            "cast",
+            "speaker",
+            "action",
+            "direction",
+            "voice"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "episode": {
+          "minimum": 1,
+          "title": "Episode",
+          "type": "integer"
+        },
+        "line_id": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line Id"
+        },
+        "scene": {
+          "minimum": 1,
+          "title": "Scene",
+          "type": "integer"
+        },
+        "source_line": {
+          "minimum": 1,
+          "title": "Source Line",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "episode",
+        "scene",
+        "source_line",
+        "basis"
+      ],
+      "title": "Usage",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "cards": {
+      "items": {
+        "$ref": "#/$defs/AssetCard"
+      },
+      "minItems": 1,
+      "title": "Cards",
+      "type": "array"
+    },
+    "conflicts": {
+      "items": {
+        "$ref": "#/$defs/Conflict"
+      },
+      "title": "Conflicts",
+      "type": "array"
+    },
+    "kind": {
+      "const": "jiang-theatre-asset-pack",
+      "title": "Kind",
+      "type": "string"
+    },
+    "options": {
+      "$ref": "#/$defs/EngineOptions"
+    },
+    "pending": {
+      "items": {
+        "$ref": "#/$defs/Suggestion"
+      },
+      "title": "Pending",
+      "type": "array"
+    },
+    "previous_digest": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Previous Digest"
+    },
+    "renderer_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Renderer Version",
+      "type": "string"
+    },
+    "review": {
+      "$ref": "#/$defs/ReviewSheet"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "shots": {
+      "items": {
+        "$ref": "#/$defs/ShotAssets"
+      },
+      "title": "Shots",
+      "type": "array"
+    },
+    "source_lines": {
+      "minimum": 1,
+      "title": "Source Lines",
+      "type": "integer"
+    },
+    "source_map": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SourceMap"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "storyboard_digest": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Storyboard Digest",
+      "type": "string"
+    },
+    "style": {
+      "maxLength": 160,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Style",
+      "type": "string"
+    },
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "warnings": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "kind",
+    "schema_version",
+    "version",
+    "source_lines",
+    "review",
+    "pending",
+    "conflicts",
+    "style",
+    "cards",
+    "shots",
+    "storyboard_digest",
+    "options"
+  ],
+  "title": "AssetPack",
+  "type": "object"
+}

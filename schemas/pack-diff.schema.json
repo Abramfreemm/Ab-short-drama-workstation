@@ -1,0 +1,118 @@
+{
+  "$defs": {
+    "CardChange": {
+      "additionalProperties": false,
+      "properties": {
+        "card_id": {
+          "title": "Card Id",
+          "type": "string"
+        },
+        "fields": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Fields",
+          "type": "array"
+        },
+        "prompts": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/PromptChange"
+          },
+          "title": "Prompts",
+          "type": "array"
+        }
+      },
+      "required": [
+        "card_id",
+        "fields"
+      ],
+      "title": "CardChange",
+      "type": "object"
+    },
+    "PromptChange": {
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "title": "After",
+          "type": "string"
+        },
+        "before": {
+          "title": "Before",
+          "type": "string"
+        },
+        "track": {
+          "enum": [
+            "tags",
+            "natural",
+            "negative"
+          ],
+          "title": "Track",
+          "type": "string"
+        }
+      },
+      "required": [
+        "track",
+        "before",
+        "after"
+      ],
+      "title": "PromptChange",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "after": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "After",
+      "type": "string"
+    },
+    "before": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Before",
+      "type": "string"
+    },
+    "changed": {
+      "items": {
+        "$ref": "#/$defs/CardChange"
+      },
+      "title": "Changed",
+      "type": "array"
+    },
+    "changed_settings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Changed Settings",
+      "type": "array"
+    },
+    "changed_shots": {
+      "items": {
+        "type": "integer"
+      },
+      "title": "Changed Shots",
+      "type": "array"
+    },
+    "kind": {
+      "const": "jiang-theatre-pack-diff",
+      "default": "jiang-theatre-pack-diff",
+      "title": "Kind",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "before",
+    "after",
+    "changed",
+    "changed_shots",
+    "changed_settings"
+  ],
+  "title": "PackDiff",
+  "type": "object"
+}

@@ -1,0 +1,13 @@
+{
+  "kind": "jiang-theatre-card-edits",
+  "schema_version": "1.0",
+  "base_digest": "bd05d02d84ead93f859ae7cc8faf5add797b028d554846cae258c59d5271310b",
+  "edits": [
+    {"card_id":"character.c1.1", "name":"林晚", "design":"左眉尾有一颗浅褐色小痣，眉峰平缓", "locked":true},
+    {"card_id":"character.c1.3", "name":"保安", "design":"方脸，眉骨突出，下巴有浅浅的凹陷"},
+    {"card_id":"character.c2.3", "name":"保安", "design":"窄长脸，颧骨略高，两侧鬓角灰白"},
+    {"card_id":"scene.s1.v2", "name":"站台", "natural":"夜雨中的露天站台，无人物广角空镜。雨滴沿顶棚边缘落下，积水倒映一排冷白色站灯，画面右侧保留通往轨道的开阔纵深。都市电影感，低饱和，不出现文字、标识和水印。", "locked":true},
+    {"card_id":"prop.p5.1.v1", "name":"手机", "design":"深蓝色磨砂背壳，右下角有一处月牙形掉漆"},
+    {"card_id":"prop.p5.1.v2", "name":"手机", "design":"沿用深蓝色磨砂背壳和右下角的月牙形掉漆；屏幕裂纹从左上角向中心延伸"}
+  ]
+}
