@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 1182" width="1140" height="1182" role="img" aria-labelledby="title desc">
+<title id="title">匠之剧场 · 视觉风格参考色板</title>
+<desc id="desc">每行从左至右为主色、辅色和强调色，仅供未指定区域参考。</desc>
+<rect width="100%" height="100%" fill="#FAF8F1"/>
+<g font-family="Microsoft YaHei, PingFang SC, sans-serif" fill="#192F36">
+<text x="48" y="52" font-size="29" font-weight="bold">视觉风格参考色板</text>
+<text x="48" y="88" font-size="16" fill="#52656B">配置名称与指纹</text>
+<text x="500" y="88" font-size="16">主色</text>
+<text x="700" y="88" font-size="16">辅色</text>
+<text x="900" y="88" font-size="16">强调色</text>
+<g transform="translate(0 106)"><title>都市电影感</title>
+<path d="M48 0H1092" stroke="#C7D0CA"/>
+<text x="48" y="37" font-size="23" font-weight="bold">都市电影感</text>
+<text x="48" y="64" font-size="16">真人写实 · 自然纹理 · 前后分层 · 均衡反差</text>
+<text x="48" y="90" font-size="15" font-family="monospace" fill="#52656B">9da7fd644551 / color</text>
+<rect x="500" y="16" width="188" height="58" rx="3" fill="#344955" stroke="#192F36" stroke-opacity=".14"/>
+<text x="500" y="96" font-size="16" font-family="monospace">#344955</text>
+<rect x="700" y="16" width="188" height="58" rx="3" fill="#A3B5B4" stroke="#192F36" stroke-opacity=".14"/>
+<text x="700" y="96" font-size="16" font-family="monospace">#A3B5B4</text>
+<rect x="900" y="16" width="188" height="58" rx="3" fill="#D99962" stroke="#192F36" stroke-opacity=".14"/>
+<text x="900" y="96" font-size="16" font-family="monospace">#D99962</text>
+</g>
+<g transform="translate(0 218)"><title>自然写实</title>
+<path d="M48 0H1092" stroke="#C7D0CA"/>
+<text x="48" y="37" font-size="23" font-weight="bold">自然写实</text>
+<text x="48" y="64" font-size="16">真人写实 · 自然纹理 · 空间通透 · 均衡反差</text>
+<text x="48" y="90" font-size="15" font-family="monospace" fill="#52656B">9974c73a9621 / color</text>
+<rect x="500" y="16" width="188" height="58" rx="3" fill="#635D50" stroke="#192F36" stroke-opacity=".14"/>
+<text x="500" y="96" font-size="16" font-family="monospace">#635D50</text>
+<rect x="700" y="16" width="188" height="58" rx="3" fill="#C9C2AF" stroke="#192F36" stroke-opacity=".14"/>
+<text x="700" y="96" font-size="16" font-family="monospace">#C9C2AF</text>
+<rect x="900" y="16" width="188" height="58" rx="3" fill="#768567" stroke="#192F36" stroke-opacity=".14"/>
+<text x="900" y="96" font-size="16" font-family="monospace">#768567</text>
+</g>
+<g transform="translate(0 330)"><title>高反差悬疑</title>
+<path d="M48 0H1092" stroke="#C7D0CA"/>
+<text x="48" y="37" font-size="23" font-weight="bold">高反差悬疑</text>
+<text x="48" y="64" font-size="16">真人写实 · 自然纹理 · 选择性细节 · 鲜明反差</text>
+<text x="48" y="90" font-size="15" font-family="monospace" fill="#52656B">9f6519db687c / color</text>
+<rect x="500" y="16" width="188" height="58" rx="3" fill="#101A2B" stroke="#192F36" stroke-opacity=".14"/>
+<text x="500" y="96" font-size="16" font-family="monospace">#101A2B</text>
+<rect x="700" y="16" width="188" height="58" rx="3" fill="#426970" stroke="#192F36" stroke-opacity=".14"/>
+<text x="700" y="96" font-size="16" font-family="monospace">#426970</text>
+<rect x="900" y="16" width="188" height="58" rx="3" fill="#C84A3B" stroke="#192F36" stroke-opacity=".14"/>
+<text x="900" y="96" font-size="16" font-family="monospace">#C84A3B</text>
+</g>
+<g transform="translate(0 442)"><title>含蓄写实</title>
+<path d="M48 0H1092" stroke="#C7D0CA"/>
+<text x="48" y="37" font-size="23" font-weight="bold">含蓄写实</text>
+<text x="48" y="64" font-size="16">真人写实 · 细颗粒 · 空间通透 · 柔和反差</text>
+<text x="48" y="90" font-size="15" font-family="monospace" fill="#52656B">8b03fcea8bf8 / color</text>
+<rect x="500" y="16" width="188" height="58" rx="3" fill="#56655B" stroke="#192F36" stroke-opacity=".14"/>
+<text x="500" y="96" font-size="16" font-family="monospace">#56655B</text>
+<rect x="700" y="16" width="188" height="58" rx="3" fill="#DDD4BA" stroke="#192F36" stroke-opacity=".14"/>
+<text x="700" y="96" font-size="16" font-family="monospace">#DDD4BA</text>
+<rect x="900" y="16" width="188" height="58" rx="3" fill="#9C5948" stroke="#192F36" stroke-opacity=".14"/>
+<text x="900" y="96" font-size="16" font-family="monospace">#9C5948</text>
+</g>
+<g transform="translate(0 554)"><title>二维国漫</title>
+<path d="M48 0H1092" stroke="#C7D0CA"/>
+<text x="48" y="37" font-size="23" font-weight="bold">二维国漫</text>
+<text x="48" y="64" font-size="16">二维绘制 · 平涂 · 前后分层 · 鲜明反差</text>
+<text x="48" y="90" font-size="15" font-family="monospace" fill="#52656B">1bd65590051d / color</text>
+<rect x="500" y="16" width="188" height="58" rx="3" fill="#233C71" stroke="#192F36" stroke-opacity=".14"/>
+<text x="500" y="96" font-size="16" font-family="monospace">#233C71</text>
+<rect x="700" y="16" width="188" height="58" rx="3" fill="#E9D3AD" stroke="#192F36" stroke-opacity=".14"/>
+<text x="700" y="96" font-size="16" font-family="monospace">#E9D3AD</text>
+<rect x="900" y="16" width="188" height="58" rx="3" fill="#DF513B" stroke="#192F36" stroke-opacity=".14"/>
+<text x="900" y="96" font-size="16" font-family="monospace">#DF513B</text>
+</g>
+<g transform="translate(0 666)"><title>三维电影</title>
+<path d="M48 0H1092" stroke="#C7D0CA"/>
+<text x="48" y="37" font-size="23" font-weight="bold">三维电影</text>
+<text x="48" y="64" font-size="16">三维渲染 · 物理材质 · 空间通透 · 均衡反差</text>
+<text x="48" y="90" font-size="15" font-family="monospace" fill="#52656B">ed998134e68d / color</text>
+<rect x="500" y="16" width="188" height="58" rx="3" fill="#23364D" stroke="#192F36" stroke-opacity=".14"/>
+<text x="500" y="96" font-size="16" font-family="monospace">#23364D</text>
+<rect x="700" y="16" width="188" height="58" rx="3" fill="#70999B" stroke="#192F36" stroke-opacity=".14"/>
+<text x="700" y="96" font-size="16" font-family="monospace">#70999B</text>
+<rect x="900" y="16" width="188" height="58" rx="3" fill="#EBB35F" stroke="#192F36" stroke-opacity=".14"/>
+<text x="900" y="96" font-size="16" font-family="monospace">#EBB35F</text>
+</g>
+<g transform="translate(0 778)"><title>复古港片</title>
+<path d="M48 0H1092" stroke="#C7D0CA"/>
+<text x="48" y="37" font-size="23" font-weight="bold">复古港片</text>
+<text x="48" y="64" font-size="16">真人写实 · 细颗粒 · 前后分层 · 均衡反差</text>
+<text x="48" y="90" font-size="15" font-family="monospace" fill="#52656B">43bfdf5b0aac / color</text>
+<rect x="500" y="16" width="188" height="58" rx="3" fill="#235452" stroke="#192F36" stroke-opacity=".14"/>
+<text x="500" y="96" font-size="16" font-family="monospace">#235452</text>
+<rect x="700" y="16" width="188" height="58" rx="3" fill="#E0AE65" stroke="#192F36" stroke-opacity=".14"/>
+<text x="700" y="96" font-size="16" font-family="monospace">#E0AE65</text>
+<rect x="900" y="16" width="188" height="58" rx="3" fill="#AB3831" stroke="#192F36" stroke-opacity=".14"/>
+<text x="900" y="96" font-size="16" font-family="monospace">#AB3831</text>
+</g>
+<g transform="translate(0 890)"><title>暗调水墨</title>
+<path d="M48 0H1092" stroke="#C7D0CA"/>
+<text x="48" y="37" font-size="23" font-weight="bold">暗调水墨</text>
+<text x="48" y="64" font-size="16">二维绘制 · 水墨 · 前后分层 · 鲜明反差</text>
+<text x="48" y="90" font-size="15" font-family="monospace" fill="#52656B">6cf1d6102451 / color</text>
+<rect x="500" y="16" width="188" height="58" rx="3" fill="#182023" stroke="#192F36" stroke-opacity=".14"/>
+<text x="500" y="96" font-size="16" font-family="monospace">#182023</text>
+<rect x="700" y="16" width="188" height="58" rx="3" fill="#65726B" stroke="#192F36" stroke-opacity=".14"/>
+<text x="700" y="96" font-size="16" font-family="monospace">#65726B</text>
+<rect x="900" y="16" width="188" height="58" rx="3" fill="#A74E3B" stroke="#192F36" stroke-opacity=".14"/>
+<text x="900" y="96" font-size="16" font-family="monospace">#A74E3B</text>
+</g>
+<g transform="translate(0 1002)"><title>黑白电影</title>
+<path d="M48 0H1092" stroke="#C7D0CA"/>
+<text x="48" y="37" font-size="23" font-weight="bold">黑白电影</text>
+<text x="48" y="64" font-size="16">真人写实 · 细颗粒 · 选择性细节 · 鲜明反差</text>
+<text x="48" y="90" font-size="15" font-family="monospace" fill="#52656B">bac691fe3d16 / monochrome</text>
+<rect x="500" y="16" width="188" height="58" rx="3" fill="#202020" stroke="#192F36" stroke-opacity=".14"/>
+<text x="500" y="96" font-size="16" font-family="monospace">#202020</text>
+<rect x="700" y="16" width="188" height="58" rx="3" fill="#888888" stroke="#192F36" stroke-opacity=".14"/>
+<text x="700" y="96" font-size="16" font-family="monospace">#888888</text>
+<rect x="900" y="16" width="188" height="58" rx="3" fill="#EEEEEE" stroke="#192F36" stroke-opacity=".14"/>
+<text x="900" y="96" font-size="16" font-family="monospace">#EEEEEE</text>
+</g>
+<text x="48" y="1158" font-size="16" fill="#52656B">仅作风格参考，不改变原稿固有色、光源、服装或道具。</text>
+</g></svg>

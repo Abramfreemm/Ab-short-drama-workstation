@@ -127,8 +127,32 @@ from jiang_theatre.timing import (
     build_timing_plan,
     timing_markdown,
 )
+from jiang_theatre.visual import (
+    StyleEdit,
+    StyleOptions,
+    StylePlan,
+    StyleProfile,
+    build_style_plan,
+    style_diff_markdown,
+    style_group_payload,
+    style_markdown,
+    style_palette_svg,
+    style_trace,
+)
+from jiang_theatre.visual import preset as style_preset
 
 __all__ = [
+    "StyleProfile",
+    "StyleEdit",
+    "StyleOptions",
+    "StylePlan",
+    "build_style_plan",
+    "style_preset",
+    "style_markdown",
+    "style_diff_markdown",
+    "style_trace",
+    "style_group_payload",
+    "style_palette_svg",
     "ENGINE_VERSION",
     "SCHEMA_VERSION",
     "AssetIndex",
@@ -243,4 +267,4 @@ __all__ = [
     "sound_trace",
 ]
 # Package features can evolve without invalidating identity reviews or storyboard caches.
-__version__ = "0.5.3"
+__version__ = "0.5.4"

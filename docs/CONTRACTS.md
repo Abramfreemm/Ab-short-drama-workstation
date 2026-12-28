@@ -22,6 +22,10 @@
 2. **跨字段检查**：例如 `end - start == duration`。
 3. **跨对象检查**：例如分段中的所有镜头必须覆盖该段源行；安全边界拒绝敏感字段与未知字段。
 
+## 0.5.4 视觉风格与导演表达
+
+[StyleProfile 1.0](../schemas/style-profile.schema.json) 是不含剧本和文件路径的风格快照。[StyleOptions 1.0](../schemas/style-options.schema.json) 组合全剧偏好和局部请求，局部项绑定 `expected_context = sound.context_digest`。[StylePlan 1.0](../schemas/style-plan.schema.json) 包含完整 `sound`、追加式 `history` 和生效 `track`。`evidence` 从 1 起引用 `track.cues`；图号按组，镜号按全剧。有效建议由 `note.profile_id` 关联实际采用的快照；黑场和锁镜只保存保护原因。读取时验证版本链并重放生效结果。`jiang-theatre-style-trace` 和 `jiang-theatre-style-group` 是局部视图，不能当作计划回读。见[风格说明](STYLE.md)。
+
 ## 0.5.3 对白与声音
 
 [SoundPlan 1.0](../schemas/sound-plan.schema.json) 嵌入 `acting`、原稿声源标记 `marks`、[SoundOptions 1.0](../schemas/sound-options.schema.json) 和 `track`。`channel`、`speaker`、`speaker_id`、`audio_number` 沿用有效生产片；`route` 是声源细类。`window` 用整数毫秒记录起手、标点、净发声、行尾和其他时间，合计必须等于片长。`continued_from` 只指同一对白行紧邻的前片，不指前一个画面人物。局部调节绑定 `input_digest`（表演版本和所用原稿标记），重音使用整行正文字符区间。`jiang-theatre-sound-trace`、`jiang-theatre-sound-group` 是交接视图，不能回读替代计划。见[声音说明](SOUND.md)。

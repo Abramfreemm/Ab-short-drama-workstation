@@ -17,7 +17,7 @@
 ```bash
 python -m build
 python tools/check_dist.py
-python -m pip install --force-reinstall --no-deps dist/jiang_theatre-0.5.3-py3-none-any.whl
+python -m pip install --force-reinstall --no-deps dist/jiang_theatre-0.5.4-py3-none-any.whl
 python -m pip check
 jiang --help
 ```

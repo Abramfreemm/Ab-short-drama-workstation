@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "jiang-theatre"
-version = "0.5.3"
+version = "0.5.4"
 description = "本地优先、确定性、契约驱动的短剧解析与分镜引擎"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -55,11 +55,13 @@ include = [
   "/tests/fixtures/legacy_project_v2.json", "/tests/fixtures/timing.md", "/tests/fixtures/camera.md",
   "/tests/fixtures/blocking.md", "/tests/fixtures/blocking.review.json", "/tests/fixtures/illumination.md",
   "/tests/fixtures/grading.md", "/tests/fixtures/acting.md", "/tests/fixtures/sound.md",
+  "/tests/fixtures/visual.md",
   "/tests/fixtures/imports/station-table.docx",
   "/tests/fixtures/imports/station.pdf", "/tests/fixtures/imports/station.docx",
   "/tests/fixtures/imports/station.srt", "/tests/fixtures/imports/station.csv",
   "/tests/fixtures/imports/station.fdx", "/tests/fixtures/imports/station.fountain",
-  "/schemas/*.schema.json", "/docs/*.md", "/docs/letter.svg", "/LICENSE", "/tools/check_dist.py",
+  "/schemas/*.schema.json", "/docs/*.md", "/docs/letter.svg", "/docs/style-palette.svg",
+  "/LICENSE", "/tools/check_dist.py",
   "/README.md", "/CONTRIBUTING.md", "/CHANGELOG.md", "/SECURITY.md", "/pyproject.toml",
 ]
 

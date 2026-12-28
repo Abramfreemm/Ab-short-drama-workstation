@@ -6,7 +6,7 @@
 
 A local-first Python engine for short drama pre-production. Trace shots back to the script, review changes, and export production plans without sending your screenplay to a model.
 
-**当前版本 0.5.3** 新增[对白与声音导演](docs/SOUND.md)。目前交付 Python API 和 `jiang` 命令行，不是 Windows 桌面安装程序。独立工作台、内置 Agent 面板、外部 MCP 工具与可选 DSH 插件是[后续架构](docs/WORKSTATION.md)，尚未上线。已有终端权限的 Agent 可以像开发者一样调用 CLI，这不等于原生适配。
+**当前版本 0.5.4** 新增[视觉风格与导演表达](docs/STYLE.md)。目前交付 Python API 和 `jiang` 命令行，不是 Windows 桌面安装程序。独立工作台、内置 Agent 面板、外部 MCP 工具与可选 DSH 插件是[后续架构](docs/WORKSTATION.md)，尚未上线。已有终端权限的 Agent 可以像开发者一样调用 CLI，这不等于原生适配。
 
 ## 快速开始
 
@@ -58,6 +58,19 @@ jiang sound trace output/sound.json --shot 7
 
 [用《站台最后一班车》练习延长停顿和指定重音](docs/SOUND.md)。
 
+## 同一场戏，比较两种画面表达
+
+[《最后一张底片》](tests/fixtures/visual.md)的第 4 镜包含两个原文片，只有前一片带黄铜钥匙的图位。下面将这一个镜头换成二维表达，保留全剧其他镜头的写实设置。
+
+```bash
+jiang style plan tests/fixtures/visual.md --preset realism --strict -o output/photo.json
+jiang style tune output/photo.json --shot 4 --preset cel --reason "钥匙镜用二维轮廓" --strict -o output/photo-b.json
+jiang style diff output/photo.json output/photo-b.json -o output/visual-diff.md
+jiang style palette output/photo-b.json -o output/visual-colors.svg
+```
+
+[查看九套配色、原稿保护和恢复方法](docs/STYLE.md)。`style` 输出导演单与参考色板，不会重绘素材或改动声画时钟。
+
 ## 从剧本到交接
 
 | 想做什么 | 入口 |
@@ -71,6 +84,7 @@ jiang sound trace output/sound.json --shot 7
 | 按有效机位计算光向，预演反差与冷暖 | [环境照明](docs/ILLUMINATION.md) · [动态影调](docs/GRADING.md) |
 | 逐人核对原文动作、听者反应与表演接续 | [表演与微表情](docs/ACTING.md) |
 | 核对对白声源、标点停顿、重音和现场声 | [对白与声音导演](docs/SOUND.md) |
+| 切换风格、对照色板、恢复局部修改 | [视觉风格与导演表达](docs/STYLE.md) |
 
 `--strict` 检查相应计划的逻辑阻断，并不证明图片和声音已就绪。程序不会自动上传剧本、提交付费任务或渲染成片。规则建议不替代导演判断，扫描件 OCR 不在本版范围内。
 

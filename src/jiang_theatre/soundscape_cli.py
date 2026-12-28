@@ -28,8 +28,7 @@ from jiang_theatre.timing.report import seconds
 from jiang_theatre.timing_cli import ScriptReader
 
 
-def _parent(path: Path) -> ActingPlan:
-    data = read_json_object(path)
+def acting_input(data: dict[str, object]) -> ActingPlan:
     if data.get("kind") == "jiang-theatre-acting-plan":
         return ActingPlan.model_validate(data)
     return build_acting_plan(grade_input(data))
@@ -51,11 +50,13 @@ def _summary(p: SoundPlan) -> str:
     )
 
 
-def _make(args: argparse.Namespace, reader: ScriptReader) -> int:
+def sound_input(
+    args: argparse.Namespace, reader: ScriptReader, *, data: dict[str, object] | None = None
+) -> tuple[ActingPlan, str | None]:
     if args.parent:
         if args.pack or args.id is not None:
             raise ValueError("已有父版本不能另换项目或资产包")
-        acting = _parent(args.parent)
+        acting = acting_input(read_json_object(args.parent) if data is None else data)
         doc = read_document(args.source, encoding=args.encoding) if args.source else None
         if (
             doc
@@ -72,6 +73,11 @@ def _make(args: argparse.Namespace, reader: ScriptReader) -> int:
         acting = build_acting_plan(
             build_lighting_plan(text, source_map=mapping, engine_options=engine, pack=pack)
         )
+    return acting, text
+
+
+def _make(args: argparse.Namespace, reader: ScriptReader) -> int:
+    acting, text = sound_input(args, reader)
     opt = (
         SoundOptions.model_validate(read_json_object(args.options))
         if args.options
@@ -130,7 +136,7 @@ def _read(args: argparse.Namespace) -> int:
     action = args.action
     if action == "check":
         if args.parent:
-            p.verify_acting(_parent(args.parent))
+            p.verify_acting(acting_input(read_json_object(args.parent)))
         if args.source:
             doc = read_document(args.source, encoding=args.encoding)
             p.verify_source(doc.text, source_map=doc.mapping)

@@ -1,0 +1,102 @@
+{
+  "additionalProperties": false,
+  "description": "An ordered palette of primary, secondary and accent references, not recoloring rules.",
+  "properties": {
+    "contrast": {
+      "enum": [
+        "soft",
+        "balanced",
+        "bold"
+      ],
+      "title": "Contrast",
+      "type": "string"
+    },
+    "depth": {
+      "enum": [
+        "layered",
+        "selective",
+        "deep"
+      ],
+      "title": "Depth",
+      "type": "string"
+    },
+    "kind": {
+      "const": "jiang-theatre-style-profile",
+      "default": "jiang-theatre-style-profile",
+      "title": "Kind",
+      "type": "string"
+    },
+    "medium": {
+      "enum": [
+        "live",
+        "cel",
+        "cg"
+      ],
+      "title": "Medium",
+      "type": "string"
+    },
+    "name": {
+      "maxLength": 32,
+      "minLength": 1,
+      "pattern": "^[\\u3400-\\u4DBF\\u4E00-\\u9FFFA-Za-z0-9]+(?: [\\u3400-\\u4DBF\\u4E00-\\u9FFFA-Za-z0-9]+)*$",
+      "title": "Name",
+      "type": "string"
+    },
+    "palette": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+        {
+          "pattern": "^#[0-9A-F]{6}$",
+          "type": "string"
+        },
+        {
+          "pattern": "^#[0-9A-F]{6}$",
+          "type": "string"
+        },
+        {
+          "pattern": "^#[0-9A-F]{6}$",
+          "type": "string"
+        }
+      ],
+      "title": "Palette",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "texture": {
+      "enum": [
+        "clean",
+        "grain",
+        "ink",
+        "flat",
+        "pbr"
+      ],
+      "title": "Texture",
+      "type": "string"
+    },
+    "treatment": {
+      "enum": [
+        "color",
+        "monochrome"
+      ],
+      "title": "Treatment",
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "medium",
+    "palette",
+    "treatment",
+    "contrast",
+    "texture",
+    "depth"
+  ],
+  "title": "StyleProfile",
+  "type": "object"
+}
