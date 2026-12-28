@@ -1,5 +1,15 @@
 """Jiang Theatre deterministic screenplay and storyboard engine."""
 
+from jiang_theatre.acting import (
+    ActingEdit,
+    ActingOptions,
+    ActingPlan,
+    acting_diff_markdown,
+    acting_group_payload,
+    acting_markdown,
+    acting_trace,
+    build_acting_plan,
+)
 from jiang_theatre.asset_pack import (
     AssetCard,
     AssetPack,
@@ -205,6 +215,14 @@ __all__ = [
     "grade_markdown",
     "grade_svg",
     "grade_trace",
+    "ActingEdit",
+    "ActingOptions",
+    "ActingPlan",
+    "build_acting_plan",
+    "acting_markdown",
+    "acting_diff_markdown",
+    "acting_trace",
+    "acting_group_payload",
 ]
 # Package features can evolve without invalidating identity reviews or storyboard caches.
-__version__ = "0.5.1"
+__version__ = "0.5.2"

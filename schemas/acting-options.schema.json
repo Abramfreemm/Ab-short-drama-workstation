@@ -1,0 +1,134 @@
+{
+  "$defs": {
+    "ActingEdit": {
+      "additionalProperties": false,
+      "description": "Scoped, finite choices. No freeform action injection or speaker edits.",
+      "properties": {
+        "actor": {
+          "maxLength": 160,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Actor",
+          "type": "string"
+        },
+        "disable": {
+          "default": false,
+          "title": "Disable",
+          "type": "boolean"
+        },
+        "frame_id": {
+          "minimum": 1,
+          "title": "Frame Id",
+          "type": "integer"
+        },
+        "intensity": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Intensity"
+        },
+        "reason": {
+          "maxLength": 240,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Reason",
+          "type": "string"
+        },
+        "suppress": {
+          "default": [],
+          "items": {
+            "enum": [
+              "expression",
+              "eyes",
+              "breath",
+              "body"
+            ],
+            "type": "string"
+          },
+          "title": "Suppress",
+          "type": "array"
+        },
+        "tone": {
+          "anyOf": [
+            {
+              "enum": [
+                "anger",
+                "fear",
+                "shock",
+                "sorrow",
+                "warmth",
+                "restraint",
+                "neutral"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tone"
+        }
+      },
+      "required": [
+        "frame_id",
+        "actor",
+        "reason"
+      ],
+      "title": "ActingEdit",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "edits": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ActingEdit"
+      },
+      "maxItems": 512,
+      "title": "Edits",
+      "type": "array"
+    },
+    "enabled": {
+      "default": true,
+      "title": "Enabled",
+      "type": "boolean"
+    },
+    "expected_context": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Expected Context"
+    },
+    "kind": {
+      "const": "jiang-theatre-acting-options",
+      "default": "jiang-theatre-acting-options",
+      "title": "Kind",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "title": "ActingOptions",
+  "type": "object"
+}

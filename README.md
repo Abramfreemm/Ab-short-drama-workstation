@@ -6,7 +6,7 @@
 
 A local-first Python engine for short drama pre-production. Trace shots back to the script, review changes, and export production plans without sending your screenplay to a model.
 
-**0.5.1 是首个公开开发基线**，目前交付 Python API 和 `jiang` 命令行，不是 Windows 桌面安装程序。独立工作台、内置 Agent 面板、外部 MCP 工具与可选 DSH 插件是[后续架构](docs/WORKSTATION.md)，尚未上线。已有终端权限的 Agent 可以像开发者一样调用 CLI，这不等于原生适配。
+**当前版本 0.5.2** 新增[人物表演与微表情](docs/ACTING.md)。目前交付 Python API 和 `jiang` 命令行，不是 Windows 桌面安装程序。独立工作台、内置 Agent 面板、外部 MCP 工具与可选 DSH 插件是[后续架构](docs/WORKSTATION.md)，尚未上线。已有终端权限的 Agent 可以像开发者一样调用 CLI，这不等于原生适配。
 
 ## 快速开始
 
@@ -34,6 +34,18 @@ jiang grade chart output/letter.json --scene 1 -o output/letter.svg
 
 也可以从 [Releases](https://github.com/Abramfreemm/Ab-short-drama-workstation/releases) 下载 Wheel，用 `python -m pip install 路径/文件名.whl` 安装。Wheel 只含程序和许可；要复现全部示例，请下载同版源码包或克隆仓库。详见[发行与验证](docs/RELEASING.md)。
 
+## 看一次听者反应镜
+
+用[《最后一封信》](tests/fixtures/acting.md)复现：程舟的一句对白跨四片，C7 只拍林晓听话，声音仍然属于程舟。C8 切回程舟时，系统保留接续关系，不让他重新哽咽。
+
+```bash
+jiang acting plan tests/fixtures/acting.md --strict -o output/acting.json
+jiang acting report output/acting.json -o output/acting.md
+jiang acting trace output/acting.json --shot 7
+```
+
+[查看逐片表演、人工调节与黑场反例](docs/ACTING.md)。已有 4B 影调计划时，使用 `acting plan --parent` 沿用实际版本。
+
 ## 从剧本到交接
 
 | 想做什么 | 入口 |
@@ -45,6 +57,7 @@ jiang grade chart output/letter.json --scene 1 -o output/letter.svg
 | 画站位图、检查轴线、分组和备料 | [平面调度](docs/BLOCKING.md) · [生产计划](docs/PRODUCTION.md) |
 | 局部改镜、锁定、核对影响、恢复 | [导演本](docs/DIRECTOR.md) |
 | 按有效机位计算光向，预演反差与冷暖 | [环境照明](docs/ILLUMINATION.md) · [动态影调](docs/GRADING.md) |
+| 逐人核对原文动作、听者反应与表演接续 | [表演与微表情](docs/ACTING.md) |
 
 `--strict` 检查相应计划的逻辑阻断，并不证明图片和声音已就绪。程序不会自动上传剧本、提交付费任务或渲染成片。规则建议不替代导演判断，扫描件 OCR 不在本版范围内。
 

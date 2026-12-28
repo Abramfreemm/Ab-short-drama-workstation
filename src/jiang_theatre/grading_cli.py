@@ -33,8 +33,7 @@ from jiang_theatre.timing.report import seconds
 from jiang_theatre.timing_cli import ScriptReader
 
 
-def _input(path: Path) -> LightingPlan:
-    data = read_json_object(path)
+def lighting_input(data: dict[str, Any]) -> LightingPlan:
     if data.get("kind") == "jiang-theatre-lighting-plan":
         return LightingPlan.model_validate(data)
     if data.get("kind") == "jiang-theatre-director-book":
@@ -46,7 +45,7 @@ def _plan(path: Path) -> GradePlan:
     return GradePlan.model_validate(read_json_object(path))
 
 
-def _json(doc: dict[str, Any]) -> str:
+def json_text(doc: dict[str, Any]) -> str:
     inspect_json_payload(doc)
     return json.dumps(doc, ensure_ascii=False, sort_keys=True, allow_nan=False, indent=2) + "\n"
 
@@ -59,7 +58,7 @@ def _make(args: argparse.Namespace, reader: ScriptReader) -> int:
     if args.parent:
         if args.pack or args.id is not None:
             raise ValueError("已有方案不能同时更换资产包或项目")
-        lighting = _input(args.parent)
+        lighting = lighting_input(read_json_object(args.parent))
     else:
         text, mapping, engine = reader(args)
         pack = AssetPack.model_validate(read_json_object(args.pack)) if args.pack else None
@@ -115,7 +114,7 @@ def _read(args: argparse.Namespace) -> int:
     action = args.action
     if action == "check":
         if args.parent:
-            p.verify_lighting(_input(args.parent))
+            p.verify_lighting(lighting_input(read_json_object(args.parent)))
         if args.source:
             doc = read_document(args.source, encoding=args.encoding)
             p.lighting.book.base.verify_source(doc.text, source_map=doc.mapping)
@@ -127,7 +126,7 @@ def _read(args: argparse.Namespace) -> int:
             p.require_clear()
         print("重放一致：", _summary(p), p.context_digest)
     elif action == "trace":
-        print(_json(grade_trace(p, args.shot)), end="")
+        print(json_text(grade_trace(p, args.shot)), end="")
     else:
         if action == "report":
             output = grade_markdown(p)
@@ -140,7 +139,7 @@ def _read(args: argparse.Namespace) -> int:
         else:
             if args.strict:
                 p.require_clear()
-            output = _json(grade_group_payload(p, args.group))
+            output = json_text(grade_group_payload(p, args.group))
         print("已导出：", write_text_atomic(args.output, output))
     return 0
 

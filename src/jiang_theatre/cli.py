@@ -10,6 +10,8 @@ from pathlib import Path
 
 from pydantic import BaseModel, ValidationError
 
+from jiang_theatre.acting import ActingOptions, ActingPlan
+from jiang_theatre.acting_cli import add_acting_commands
 from jiang_theatre.asset_pack import (
     AssetPack,
     EditSheet,
@@ -374,6 +376,8 @@ def _schemas(args: argparse.Namespace) -> int:
         "light-options": LightOptions,
         "grade-plan": GradePlan,
         "grade-options": GradeOptions,
+        "acting-plan": ActingPlan,
+        "acting-options": ActingOptions,
     }
     for name, model in models.items():
         destination = output / f"{name}.schema.json"
@@ -530,6 +534,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     add_grade_commands(
         subparsers.add_parser("grade", help="第四部分 B：剧情情绪曲线与动态影调"), _script_input
+    )
+    add_acting_commands(
+        subparsers.add_parser("acting", help="第四部分 C：出镜角色、表演提示与接戏"), _script_input
     )
     assets = subparsers.add_parser("assets", help="离线提取人物、场景和道具依据")
     continuity = subparsers.add_parser("continuity", help="核对跨集身份、场景版本和连续性")

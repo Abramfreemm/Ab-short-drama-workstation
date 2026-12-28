@@ -22,6 +22,10 @@
 2. **跨字段检查**：例如 `end - start == duration`。
 3. **跨对象检查**：例如分段中的所有镜头必须覆盖该段源行；安全边界拒绝敏感字段与未知字段。
 
+## 0.5.2 人物表演
+
+[ActingPlan 1.0](../schemas/acting-plan.schema.json) 包含 `grade`、[ActingOptions](../schemas/acting-options.schema.json)、`track` 和上下文摘要。每个 F 保留实际 `speaker/channel`，独立保存 `actors`。`cue_numbers` 和 `event_numbers` 分别从 1 起指向同一片的表演原词和有效调度事件；`continued_from` 引用同一原行该角色之前的片号，不是图号。`manual` 只表示已采用的设置，未通过的请求保留在 `track.issues`。人名使用规范名，声音仍使用原稿署名。修改表必须绑定 `grade.context_digest`。完整重放校验图位、角色、动作、原词、约束和时钟；`jiang-theatre-acting-trace` 与 `jiang-theatre-acting-group` 是只读交接视图。见[表演说明](ACTING.md)。
+
 ## 0.5.1 动态影调
 
 [GradePlan 1.0](../schemas/grade-plan.schema.json) 嵌入完整 `lighting`、[GradeOptions 1.0](../schemas/grade-options.schema.json) 和 `track`。每个 F 持有原词坐标、`signal.raw`、人工合并后的 `target`、平滑后的 `start/end`，以及独立的 `opening/steps/closing` 影调。`look_kelvin` 指画面冷暖参考，不是改写 4A 的 `sources[].kelvin`。单片人工设置必须匹配 `expected_context = lighting.context_digest`。重放校核三轴、峰值、频率限制、保护字段和未采用原因。单镜 `jiang-theatre-grade-trace` 与单组 `jiang-theatre-grade-group` 是局部视图，不能作父计划回读。见[影调规则](GRADING.md)。
