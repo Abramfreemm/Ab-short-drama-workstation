@@ -34,6 +34,10 @@
 
 3F 的 `preview_revision`、`adopt_preview` 分别负责预演、重放并逐字段复核修订。`security.exclusive_writer` 在项目库与导演本之间复用同一种本地排他写入约定。正式提交只发布一份完整的导演本，回执由该次提交构造，未建第二份权威版本库。外部保存的回执不能替代当前导演本。
 
+## 5B.1 本地工作区
+
+`jiang_theatre.storage.workspace` 提供显式的本地 SQLite 工作区，不替代纯领域模块，也不成为默认存储。它把项目输入保存为不可变载荷，把 3F 导演本保存为基线加只追加版本链；事务、外键、触发器、应用标识和结构版本共同限制直接误写。`WorkspaceStore` 负责导入、重建对象、备份与恢复，`workspace_cli.py` 只做参数和文件适配。导出仍使用原有 `ProjectLibrary` 与 `DirectorBook` 契约。工作台提交和可重建读视图尚未接入，见[本地 SQLite 工作区](DATABASE.md)。
+
 ## 主数据流
 
 ```text

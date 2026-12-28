@@ -69,6 +69,7 @@ def main() -> None:
                 "docs/SOUND.md",
                 "docs/STYLE.md",
                 "docs/SERVICE.md",
+                "docs/DATABASE.md",
                 "docs/style-palette.svg",
                 "tests/fixtures/visual.md",
                 "tests/fixtures/grading.md",

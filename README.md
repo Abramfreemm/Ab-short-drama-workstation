@@ -6,7 +6,7 @@
 
 A local-first Python engine for short drama pre-production. Trace shots back to the script, review changes, and export production plans without sending your screenplay to a model.
 
-**当前版本 0.6.0** 进入第五部分，新增[工作台统一业务服务](docs/SERVICE.md)：读单镜、看差异、本机确认后追加导演修订。目前交付 Python API 和 `jiang` 命令行，不是 Windows 桌面安装程序。独立工作台、内置 Agent 面板、外部 MCP 工具与可选 DSH 插件是[后续架构](docs/WORKSTATION.md)，尚未上线。已有终端权限的 Agent 可以像开发者一样调用 CLI，这不等于原生适配。
+**当前版本 0.6.1** 在[工作台统一业务服务](docs/SERVICE.md)之上交付 [5B.1 本地 SQLite 工作区](docs/DATABASE.md)：显式导入已有项目库和导演本、无损导出、备份恢复与历史核验。目前交付 Python API 和 `jiang` 命令行，不是 Windows 桌面安装程序。独立工作台、内置 Agent 面板、外部 MCP 工具与可选 DSH 插件是[后续架构](docs/WORKSTATION.md)，尚未上线。已有终端权限的 Agent 可以像开发者一样调用 CLI，这不等于原生适配。
 
 ## 快速开始
 
@@ -47,6 +47,23 @@ jiang workbench preview --root output --project letter --sheet output/change.jso
 ```
 
 预览会指出 C7–C9 的参考图号也要更新。只有在本机终端核对后才提交，旧确认不能覆盖新版本。见[采用、取消与恢复示例](docs/SERVICE.md)。
+
+## 把已有项目迁入本地 SQLite 工作区
+
+项目档案可以先保存为明确的本地数据库文件；它会保留原稿来源和导演版本链，仍可导出为原来的 JSON。
+
+```bash
+jiang project --library output/studio/library.json new "最后一封信" --script tests/fixtures/acting.md
+jiang project --library output/studio/library.json list
+jiang production plan tests/fixtures/acting.md --strict -o output/studio/letter-plan.json
+jiang workbench init output/studio/letter-plan.json --root output/studio --project letter
+jiang workspace create output/studio/workspace.sqlite
+jiang workspace import output/studio/workspace.sqlite output/studio/library.json
+jiang workspace import-book output/studio/workspace.sqlite output/studio/letter.director.json --project <完整项目ID>
+jiang workspace verify output/studio/workspace.sqlite
+```
+
+数据库版修订提交尚未接入 `workbench`。完整的字段、Python 入口和备份恢复见[SQLite 工作区说明](docs/DATABASE.md)。
 
 ## 看一次听者反应镜
 
@@ -100,6 +117,7 @@ jiang style palette output/photo-b.json -o output/visual-colors.svg
 | 核对对白声源、标点停顿、重音和现场声 | [对白与声音导演](docs/SOUND.md) |
 | 切换风格、对照色板、恢复局部修改 | [视觉风格与导演表达](docs/STYLE.md) |
 | 在本机预览、确认并提交当前项目的变更 | [统一业务服务](docs/SERVICE.md) |
+| 建立 SQLite 工作区，导入、导出、核验和备份 | [本地 SQLite 工作区](docs/DATABASE.md) |
 
 `--strict` 检查相应计划的逻辑阻断，并不证明图片和声音已就绪。程序不会自动上传剧本、提交付费任务或渲染成片。规则建议不替代导演判断，扫描件 OCR 不在本版范围内。
 

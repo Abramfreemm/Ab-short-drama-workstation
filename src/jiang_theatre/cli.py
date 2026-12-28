@@ -66,6 +66,7 @@ from jiang_theatre.visual import StyleOptions, StylePlan, StyleProfile
 from jiang_theatre.visual_cli import add_style_commands
 from jiang_theatre.workbench import ChangePreview, CommitReceipt, ShotView
 from jiang_theatre.workbench_cli import add_workbench_commands
+from jiang_theatre.workspace_cli import add_workspace_commands
 
 
 def _option_changes(args: argparse.Namespace) -> dict[str, object]:
@@ -523,6 +524,9 @@ def build_parser() -> argparse.ArgumentParser:
     batch.set_defaults(handler=_batch)
 
     _add_project_commands(subparsers.add_parser("project", help="管理本地项目库及备份"))
+    add_workspace_commands(
+        subparsers.add_parser("workspace", help="第五部分 B：SQLite 工作区、无损导入与备份")
+    )
     add_timing_commands(
         subparsers.add_parser("timing", help="第三部分 B：语速、分段与逐镜排时"), _script_input
     )

@@ -22,6 +22,10 @@
 2. **跨字段检查**：例如 `end - start == duration`。
 3. **跨对象检查**：例如分段中的所有镜头必须覆盖该段源行；安全边界拒绝敏感字段与未知字段。
 
+## 0.6.1 本地工作区（不新增公开 JSON 契约）
+
+[SQLite 工作区](DATABASE.md)有独立的数据库结构版本（`PRAGMA user_version = 1` 和应用标识 `JTDB`），不是新的 JSON 导出格式。项目输入与导演本仍分别使用原 [项目库](MIGRATION.md) 与 [导演本](../schemas/director-book.schema.json) 1.0 契约；导出时从数据库重新构造对象并完整校验。数据库迁移摘要与业务历史摘要是不同概念，不能用 Schema 校验代替版本重放。
+
 ## 0.6.0 工作台单镜与确认提交
 
 [单镜视图](../schemas/workbench-shot.schema.json)只返回本镜片段和引用，图号和音号仍以组为单位。`moments` 保留逐片时间、声道和机位；`images` 和 `audios` 的 `frames` 只标出本镜实际使用相应素材的原文片，不带组内其他镜头的引用原因、清单索引或磁盘路径。预览输入沿用 3F [导演修订表](../schemas/director-edits.schema.json)，应用层只接收单目标子集。[工作台预览](../schemas/workbench-preview.schema.json)包含项目代号、作用域摘要、3F 预览和逐镜前后对照。`review_id` 覆盖整个预览（排除自身），没有授权效力。`record.head` 是采用后预期的导演版本摘要。
