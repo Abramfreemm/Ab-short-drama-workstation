@@ -16,7 +16,7 @@ from jiang_theatre.director import (
     Revision,
     ShotEdit,
     Subject,
-    apply_revision,
+    adopt_preview,
     diff_markdown,
     director_markdown,
     director_payload,
@@ -46,7 +46,7 @@ def _produce(path: Path) -> ProductionPlan:
     return ProductionPlan.model_validate(read_json_object(path))
 
 
-def _load(path: Path) -> DirectorBook:
+def load_book(path: Path) -> DirectorBook:
     data = read_json_object(path)
     if data.get("kind") == "jiang-theatre-production-plan":
         return start_direction(ProductionPlan.model_validate(data))
@@ -155,7 +155,7 @@ def _summary(book: DirectorBook) -> str:
 
 
 def _handle(args: argparse.Namespace) -> int:
-    book = _load(args.input)
+    book = load_book(args.input)
     cmd = args.action
     cut = book.current
     if cmd == "sheet":
@@ -179,11 +179,7 @@ def _handle(args: argparse.Namespace) -> int:
             and DirectorSheet.model_validate(read_json_object(args.sheet)) != record.sheet
         ):
             raise ValueError("修订表与已预览版本不同")
-        revised = apply_revision(
-            book, record.sheet, expected_result=record.head, strict=args.strict
-        )
-        if revised.history[-1] != record:
-            raise ValueError("预览回执与重放不一致，未写入")
+        revised = adopt_preview(book, record, strict=args.strict)
         changed = bool(
             set(revised.current.required_files) - set(cut.required_files)
             or set(revised.current.overrides) - set(cut.overrides)

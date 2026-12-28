@@ -28,6 +28,12 @@
 | `security.py` | 文件大小/编码/JSON/路径/原子写入与敏感字段边界 | 剧本理解 |
 | `cli.py` | 单文件、批处理、结果校验、Schema 生成 | 承载领域规则 |
 
+## 5A 应用层
+
+`jiang_theatre.workbench` 是[离线业务入口](SERVICE.md)，由调用方显式导入，不向纯领域顶层注入存储依赖。`workbench/service.py` 绑定工作区与项目、读取当前导演本、截取单镜、请求本机确认并协调提交；`contracts.py` 定义交接视图；`report.py` 只把相同预览转成可读差异。`workbench_cli.py` 负责终端与文件参数。它和其他应用调用者不自行计算图号或时码。
+
+3F 的 `preview_revision`、`adopt_preview` 分别负责预演、重放并逐字段复核修订。`security.exclusive_writer` 在项目库与导演本之间复用同一种本地排他写入约定。正式提交只发布一份完整的导演本，回执由该次提交构造，未建第二份权威版本库。外部保存的回执不能替代当前导演本。
+
 ## 主数据流
 
 ```text

@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import json
 import os
+import stat
 import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -35,6 +38,47 @@ _SECRET_KEYS = {
     "credentials",
     "private_key",
 }
+
+
+def local_stat(path: Path, *, directory: bool) -> os.stat_result:
+    info = path.lstat()
+    if stat.S_ISLNK(info.st_mode) or (
+        getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+    ):
+        raise ValueError("目录及文件不允许链接或重解析点")
+    if directory:
+        if not stat.S_ISDIR(info.st_mode):
+            raise ValueError("本地目录无效")
+    elif not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        raise ValueError("必须是非链接的普通文件")
+    return info
+
+
+def local_directory(root: Path) -> Path:
+    if not isinstance(root, Path) or str(root).startswith(("\\\\", "//")) or "\0" in str(root):
+        raise ValueError("须显式指定本地目录")
+    base = root.absolute()
+    for parent in reversed(base.parents):
+        local_stat(parent, directory=True)
+    local_stat(base, directory=True)
+    return base
+
+
+@contextmanager
+def exclusive_writer(path: Path) -> Iterator[None]:
+    """Serialize local writers, without removing another writer's or an abandoned lock."""
+    lock = path.with_name(f".{path.name}.lock")
+    try:
+        handle = lock.open("x")
+    except FileExistsError as exc:
+        raise ValueError("项目正在写入或有残留锁，请检查后重试") from exc
+    with handle:
+        identity = lock.lstat()
+    try:
+        yield
+    finally:
+        if os.path.samestat(identity, lock.lstat()):
+            lock.unlink()
 
 
 def _file_size(path: Path, limit: int) -> int:

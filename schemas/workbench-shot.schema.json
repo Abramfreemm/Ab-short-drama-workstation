@@ -1,0 +1,648 @@
+{
+  "$defs": {
+    "Focus": {
+      "additionalProperties": false,
+      "description": "Pair only from recent on-site speech or an explicit gaze target in a stage note.",
+      "properties": {
+        "context_id": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Context Id"
+        },
+        "label": {
+          "maxLength": 240,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "partner": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Partner"
+        },
+        "role": {
+          "enum": [
+            "speaker",
+            "listener",
+            "pair",
+            "actor",
+            "prop",
+            "detail",
+            "environment",
+            "action",
+            "anonymous"
+          ],
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "label"
+      ],
+      "title": "Focus",
+      "type": "object"
+    },
+    "Moment": {
+      "additionalProperties": false,
+      "properties": {
+        "aim_end": {
+          "$ref": "#/$defs/Point"
+        },
+        "aim_start": {
+          "$ref": "#/$defs/Point"
+        },
+        "channel": {
+          "enum": [
+            "无对白",
+            "同期",
+            "画外音",
+            "画外续声",
+            "远端",
+            "混合声源",
+            "未署名"
+          ],
+          "title": "Channel",
+          "type": "string"
+        },
+        "end": {
+          "$ref": "#/$defs/Point"
+        },
+        "end_ms": {
+          "minimum": 1,
+          "title": "End Ms",
+          "type": "integer"
+        },
+        "frame_id": {
+          "minimum": 1,
+          "title": "Frame Id",
+          "type": "integer"
+        },
+        "speaker": {
+          "anyOf": [
+            {
+              "maxLength": 240,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Speaker"
+        },
+        "start": {
+          "$ref": "#/$defs/Point"
+        },
+        "start_ms": {
+          "minimum": 0,
+          "title": "Start Ms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "frame_id",
+        "start_ms",
+        "end_ms",
+        "channel",
+        "start",
+        "end",
+        "aim_start",
+        "aim_end"
+      ],
+      "title": "Moment",
+      "type": "object"
+    },
+    "Point": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "X",
+          "type": "integer"
+        },
+        "y": {
+          "maximum": 700,
+          "minimum": 0,
+          "title": "Y",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "title": "Point",
+      "type": "object"
+    },
+    "ProductionPiece": {
+      "additionalProperties": false,
+      "properties": {
+        "audio_number": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Audio Number"
+        },
+        "channel": {
+          "enum": [
+            "无对白",
+            "同期",
+            "画外音",
+            "画外续声",
+            "远端",
+            "混合声源",
+            "未署名"
+          ],
+          "title": "Channel",
+          "type": "string"
+        },
+        "emotion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Emotion"
+        },
+        "end_ms": {
+          "minimum": 1,
+          "title": "End Ms",
+          "type": "integer"
+        },
+        "frame_id": {
+          "minimum": 1,
+          "title": "Frame Id",
+          "type": "integer"
+        },
+        "images": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "title": "Images",
+          "type": "array"
+        },
+        "kind": {
+          "enum": [
+            "dialogue",
+            "action"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "line_id": {
+          "minimum": 1,
+          "title": "Line Id",
+          "type": "integer"
+        },
+        "local_end_ms": {
+          "minimum": 1,
+          "title": "Local End Ms",
+          "type": "integer"
+        },
+        "local_start_ms": {
+          "minimum": 0,
+          "title": "Local Start Ms",
+          "type": "integer"
+        },
+        "part": {
+          "minimum": 1,
+          "title": "Part",
+          "type": "integer"
+        },
+        "shot_id": {
+          "minimum": 1,
+          "title": "Shot Id",
+          "type": "integer"
+        },
+        "source_line": {
+          "minimum": 1,
+          "title": "Source Line",
+          "type": "integer"
+        },
+        "span": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "minimum": 1,
+              "type": "integer"
+            }
+          ],
+          "title": "Span",
+          "type": "array"
+        },
+        "speaker": {
+          "anyOf": [
+            {
+              "maxLength": 240,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Speaker"
+        },
+        "speaker_id": {
+          "anyOf": [
+            {
+              "pattern": "^(character\\.c\\d+\\.\\d+|look\\.c\\d+\\.\\d+\\.v\\d+|scene\\.s\\d+\\.v\\d+|prop\\.p\\d+\\.\\d+\\.v\\d+)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Speaker Id"
+        },
+        "start_ms": {
+          "minimum": 0,
+          "title": "Start Ms",
+          "type": "integer"
+        },
+        "text": {
+          "maxLength": 100000,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "timing_id": {
+          "minimum": 1,
+          "title": "Timing Id",
+          "type": "integer"
+        },
+        "voice": {
+          "enum": [
+            "say",
+            "vo"
+          ],
+          "title": "Voice",
+          "type": "string"
+        }
+      },
+      "required": [
+        "frame_id",
+        "shot_id",
+        "timing_id",
+        "source_line",
+        "line_id",
+        "part",
+        "span",
+        "start_ms",
+        "end_ms",
+        "local_start_ms",
+        "local_end_ms",
+        "kind",
+        "text",
+        "voice",
+        "channel",
+        "images"
+      ],
+      "title": "ProductionPiece",
+      "type": "object"
+    },
+    "ShotDesign": {
+      "additionalProperties": false,
+      "properties": {
+        "angle": {
+          "enum": [
+            "平视",
+            "俯拍",
+            "仰拍",
+            "侧面",
+            "过肩",
+            "主观",
+            "背面"
+          ],
+          "title": "Angle",
+          "type": "string"
+        },
+        "audios": {
+          "items": {
+            "$ref": "#/$defs/Slot"
+          },
+          "title": "Audios",
+          "type": "array"
+        },
+        "end_ms": {
+          "minimum": 1,
+          "title": "End Ms",
+          "type": "integer"
+        },
+        "episode": {
+          "minimum": 1,
+          "title": "Episode",
+          "type": "integer"
+        },
+        "focus": {
+          "$ref": "#/$defs/Focus"
+        },
+        "group_id": {
+          "minimum": 1,
+          "title": "Group Id",
+          "type": "integer"
+        },
+        "images": {
+          "items": {
+            "$ref": "#/$defs/Slot"
+          },
+          "minItems": 1,
+          "title": "Images",
+          "type": "array"
+        },
+        "locked": {
+          "title": "Locked",
+          "type": "boolean"
+        },
+        "moments": {
+          "items": {
+            "$ref": "#/$defs/Moment"
+          },
+          "minItems": 1,
+          "title": "Moments",
+          "type": "array"
+        },
+        "movement": {
+          "enum": [
+            "固定",
+            "缓推",
+            "后拉",
+            "横移",
+            "跟拍",
+            "小弧环绕"
+          ],
+          "title": "Movement",
+          "type": "string"
+        },
+        "purpose": {
+          "enum": [
+            "建立",
+            "发言",
+            "双人关系",
+            "反打",
+            "听者",
+            "反应",
+            "动作",
+            "道具",
+            "细节",
+            "画外音",
+            "远端对白",
+            "声源切换",
+            "未署名",
+            "留白"
+          ],
+          "title": "Purpose",
+          "type": "string"
+        },
+        "scene": {
+          "minimum": 1,
+          "title": "Scene",
+          "type": "integer"
+        },
+        "shot_id": {
+          "minimum": 1,
+          "title": "Shot Id",
+          "type": "integer"
+        },
+        "size": {
+          "enum": [
+            "大远景",
+            "远景",
+            "全景",
+            "中景",
+            "近景",
+            "特写",
+            "大特写"
+          ],
+          "title": "Size",
+          "type": "string"
+        },
+        "start_ms": {
+          "minimum": 0,
+          "title": "Start Ms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "shot_id",
+        "group_id",
+        "episode",
+        "scene",
+        "locked",
+        "focus",
+        "purpose",
+        "angle",
+        "size",
+        "movement",
+        "start_ms",
+        "end_ms",
+        "moments",
+        "images",
+        "audios"
+      ],
+      "title": "ShotDesign",
+      "type": "object"
+    },
+    "Slot": {
+      "additionalProperties": false,
+      "properties": {
+        "card_id": {
+          "anyOf": [
+            {
+              "pattern": "^(character\\.c\\d+\\.\\d+|look\\.c\\d+\\.\\d+\\.v\\d+|scene\\.s\\d+\\.v\\d+|prop\\.p\\d+\\.\\d+\\.v\\d+)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Card Id"
+        },
+        "character_id": {
+          "anyOf": [
+            {
+              "pattern": "^(character\\.c\\d+\\.\\d+|look\\.c\\d+\\.\\d+\\.v\\d+|scene\\.s\\d+\\.v\\d+|prop\\.p\\d+\\.\\d+\\.v\\d+)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Character Id"
+        },
+        "checksum": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Checksum"
+        },
+        "frames": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "title": "Frames",
+          "type": "array"
+        },
+        "kind": {
+          "enum": [
+            "scene",
+            "person",
+            "prop",
+            "layout",
+            "audio"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 240,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Label",
+          "type": "string"
+        },
+        "number": {
+          "minimum": 1,
+          "title": "Number",
+          "type": "integer"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revision"
+        },
+        "status": {
+          "enum": [
+            "unresolved",
+            "unlisted",
+            "listed",
+            "derived"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "number",
+        "kind",
+        "label",
+        "status",
+        "frames"
+      ],
+      "title": "Slot",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "head": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Head",
+      "type": "string"
+    },
+    "kind": {
+      "const": "jiang-theatre-workbench-shot",
+      "default": "jiang-theatre-workbench-shot",
+      "title": "Kind",
+      "type": "string"
+    },
+    "pieces": {
+      "items": {
+        "$ref": "#/$defs/ProductionPiece"
+      },
+      "minItems": 1,
+      "title": "Pieces",
+      "type": "array"
+    },
+    "project": {
+      "maxLength": 48,
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9_-]*$",
+      "title": "Project",
+      "type": "string"
+    },
+    "revision": {
+      "minimum": 1,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "shot": {
+      "$ref": "#/$defs/ShotDesign"
+    }
+  },
+  "required": [
+    "project",
+    "revision",
+    "head",
+    "shot",
+    "pieces"
+  ],
+  "title": "ShotView",
+  "type": "object"
+}

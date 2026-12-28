@@ -2,7 +2,7 @@
 
 **验收日期：2026-12-25 · 本次范围：第 1 部分「本地项目管理与存储」**
 
-> 后续进度：第二部分已完成[解析纠错和资产候选索引](ASSET_INDEX.md)、[多格式导入与来源追溯](MULTIFORMAT_IMPORT.md)、[身份确认与跨集连续性](CONTINUITY.md)及[资产包与修订](ASSET_PACK.md)；第三部分已完成 [A：剧情节拍与叙事单元](BEATS.md)、[B：语速与逐集排时](TIMING.md)、[C：摄影决策](CAMERA.md)、[D：平面调度与轴线检查](BLOCKING.md)、[E：多镜头分组与素材预检](PRODUCTION.md)及 [F：局部修订、锁镜与历史恢复](DIRECTOR.md)。第四部分已完成 [A：场景光影与环境照明](ILLUMINATION.md)、[B：剧情情绪与动态影调](GRADING.md)、[C：人物表演与接戏](ACTING.md)、[D：对白与声音导演](SOUND.md)和 [E：视觉风格与导演表达](STYLE.md)。本文其余部分保留第一部分验收时的范围与统计。
+> 后续进度：第二部分已完成[解析纠错和资产候选索引](ASSET_INDEX.md)、[多格式导入与来源追溯](MULTIFORMAT_IMPORT.md)、[身份确认与跨集连续性](CONTINUITY.md)及[资产包与修订](ASSET_PACK.md)；第三部分已完成 [A：剧情节拍与叙事单元](BEATS.md)、[B：语速与逐集排时](TIMING.md)、[C：摄影决策](CAMERA.md)、[D：平面调度与轴线检查](BLOCKING.md)、[E：多镜头分组与素材预检](PRODUCTION.md)及 [F：局部修订、锁镜与历史恢复](DIRECTOR.md)。第四部分已完成 [A：场景光影与环境照明](ILLUMINATION.md)、[B：剧情情绪与动态影调](GRADING.md)、[C：人物表演与接戏](ACTING.md)、[D：对白与声音导演](SOUND.md)和 [E：视觉风格与导演表达](STYLE.md)。第五部分已开始 [A：统一业务服务](SERVICE.md)。第四部分 F 仍待开发。本文其余部分保留第一部分验收时的范围与统计。
 
 当前里程碑与后续交付标准以[正式路线图](ROADMAP.md)为准。本篇记录重写过程，旧版脚本名仅作历史对照，运行本仓库无需旧站或宿主应用。
 

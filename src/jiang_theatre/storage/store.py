@@ -10,7 +10,7 @@ from pathlib import Path
 
 from jiang_theatre.models import EngineOptions
 from jiang_theatre.provenance import ScriptDocument
-from jiang_theatre.security import read_json_object, write_contract_atomic
+from jiang_theatre.security import exclusive_writer, read_json_object, write_contract_atomic
 from jiang_theatre.storage.legacy import migrate_browser_backup
 from jiang_theatre.storage.models import Project, ProjectLibrary
 
@@ -33,18 +33,9 @@ class ProjectStore:
 
     @contextmanager
     def _writing(self) -> Iterator[None]:
-        # Atomic replace protects readers; exclusive creation also serializes writers.
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        lock = self.path.with_name(f".{self.path.name}.lock")
-        try:
-            handle = lock.open("x")
-        except FileExistsError as exc:
-            raise ValueError("项目库正在写入或有残留锁，请检查后重试") from exc
-        try:
+        with exclusive_writer(self.path):
             yield
-        finally:
-            handle.close()
-            lock.unlink()
 
     def _save(
         self, projects: tuple[Project, ...], active_id: str, *, overwrite: bool = True

@@ -22,6 +22,12 @@
 2. **跨字段检查**：例如 `end - start == duration`。
 3. **跨对象检查**：例如分段中的所有镜头必须覆盖该段源行；安全边界拒绝敏感字段与未知字段。
 
+## 0.6.0 工作台单镜与确认提交
+
+[单镜视图](../schemas/workbench-shot.schema.json)只返回本镜片段和引用，图号和音号仍以组为单位。`moments` 保留逐片时间、声道和机位；`images` 和 `audios` 的 `frames` 只标出本镜实际使用相应素材的原文片，不带组内其他镜头的引用原因、清单索引或磁盘路径。预览输入沿用 3F [导演修订表](../schemas/director-edits.schema.json)，应用层只接收单目标子集。[工作台预览](../schemas/workbench-preview.schema.json)包含项目代号、作用域摘要、3F 预览和逐镜前后对照。`review_id` 覆盖整个预览（排除自身），没有授权效力。`record.head` 是采用后预期的导演版本摘要。
+
+[提交回执](../schemas/workbench-receipt.schema.json)记录项目、前后摘要、实际版号、范围和恢复来源，不复制剧本。`head` 必须等于采用的 `record.head`。正式状态只有原 3F 导演本；确认是本机受信入口，不从 JSON 接收。以上三份契约都是 1.0 版。见[应用服务](SERVICE.md)。
+
 ## 0.5.4 视觉风格与导演表达
 
 [StyleProfile 1.0](../schemas/style-profile.schema.json) 是不含剧本和文件路径的风格快照。[StyleOptions 1.0](../schemas/style-options.schema.json) 组合全剧偏好和局部请求，局部项绑定 `expected_context = sound.context_digest`。[StylePlan 1.0](../schemas/style-plan.schema.json) 包含完整 `sound`、追加式 `history` 和生效 `track`。`evidence` 从 1 起引用 `track.cues`；图号按组，镜号按全剧。有效建议由 `note.profile_id` 关联实际采用的快照；黑场和锁镜只保存保护原因。读取时验证版本链并重放生效结果。`jiang-theatre-style-trace` 和 `jiang-theatre-style-group` 是局部视图，不能当作计划回读。见[风格说明](STYLE.md)。

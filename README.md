@@ -6,7 +6,7 @@
 
 A local-first Python engine for short drama pre-production. Trace shots back to the script, review changes, and export production plans without sending your screenplay to a model.
 
-**当前版本 0.5.4** 新增[视觉风格与导演表达](docs/STYLE.md)。目前交付 Python API 和 `jiang` 命令行，不是 Windows 桌面安装程序。独立工作台、内置 Agent 面板、外部 MCP 工具与可选 DSH 插件是[后续架构](docs/WORKSTATION.md)，尚未上线。已有终端权限的 Agent 可以像开发者一样调用 CLI，这不等于原生适配。
+**当前版本 0.6.0** 进入第五部分，新增[工作台统一业务服务](docs/SERVICE.md)：读单镜、看差异、本机确认后追加导演修订。目前交付 Python API 和 `jiang` 命令行，不是 Windows 桌面安装程序。独立工作台、内置 Agent 面板、外部 MCP 工具与可选 DSH 插件是[后续架构](docs/WORKSTATION.md)，尚未上线。已有终端权限的 Agent 可以像开发者一样调用 CLI，这不等于原生适配。
 
 ## 快速开始
 
@@ -33,6 +33,20 @@ jiang grade chart output/letter.json --scene 1 -o output/letter.svg
 ![《留一盏灯》示例：张力、压迫和亲密三条曲线，以及两处额外强调](docs/letter.svg)
 
 也可以从 [Releases](https://github.com/Abramfreemm/Ab-short-drama-workstation/releases) 下载 Wheel，用 `python -m pip install 路径/文件名.whl` 安装。Wheel 只含程序和许可；要复现全部示例，请下载同版源码包或克隆仓库。详见[发行与验证](docs/RELEASING.md)。
+
+## 从一个镜头开始使用工作台服务
+
+下面用[《最后一封信》](tests/fixtures/acting.md)建一份独立导演本。先把镜头对准林晓，声音仍交给程舟。最后一条命令只预览影响，不改当前版本。请在仓库根目录使用新输出位置。
+
+```bash
+jiang production plan tests/fixtures/acting.md --strict -o output/letter-plan.json
+jiang workbench init output/letter-plan.json --root output --project letter
+jiang workbench shot --root output --project letter --shot 6
+jiang director sheet output/letter.director.json --shot 6 --subject listener --name 林晓 --angle 侧面 --reason "先看林晓的反应" -o output/change.json
+jiang workbench preview --root output --project letter --sheet output/change.json --markdown -o output/review.json
+```
+
+预览会指出 C7–C9 的参考图号也要更新。只有在本机终端核对后才提交，旧确认不能覆盖新版本。见[采用、取消与恢复示例](docs/SERVICE.md)。
 
 ## 看一次听者反应镜
 
@@ -85,6 +99,7 @@ jiang style palette output/photo-b.json -o output/visual-colors.svg
 | 逐人核对原文动作、听者反应与表演接续 | [表演与微表情](docs/ACTING.md) |
 | 核对对白声源、标点停顿、重音和现场声 | [对白与声音导演](docs/SOUND.md) |
 | 切换风格、对照色板、恢复局部修改 | [视觉风格与导演表达](docs/STYLE.md) |
+| 在本机预览、确认并提交当前项目的变更 | [统一业务服务](docs/SERVICE.md) |
 
 `--strict` 检查相应计划的逻辑阻断，并不证明图片和声音已就绪。程序不会自动上传剧本、提交付费任务或渲染成片。规则建议不替代导演判断，扫描件 OCR 不在本版范围内。
 

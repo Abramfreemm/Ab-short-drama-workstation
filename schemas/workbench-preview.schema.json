@@ -1,0 +1,1060 @@
+{
+  "$defs": {
+    "ActorMark": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 160,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Name",
+          "type": "string"
+        },
+        "point": {
+          "$ref": "#/$defs/Point"
+        },
+        "scene": {
+          "minimum": 1,
+          "title": "Scene",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "scene",
+        "name",
+        "point"
+      ],
+      "title": "ActorMark",
+      "type": "object"
+    },
+    "CameraMark": {
+      "additionalProperties": false,
+      "properties": {
+        "end": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Point"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "shot_id": {
+          "minimum": 1,
+          "title": "Shot Id",
+          "type": "integer"
+        },
+        "start": {
+          "$ref": "#/$defs/Point"
+        }
+      },
+      "required": [
+        "shot_id",
+        "start"
+      ],
+      "title": "CameraMark",
+      "type": "object"
+    },
+    "DesignChange": {
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "$ref": "#/$defs/ShotDesign"
+        },
+        "before": {
+          "$ref": "#/$defs/ShotDesign"
+        }
+      },
+      "required": [
+        "before",
+        "after"
+      ],
+      "title": "DesignChange",
+      "type": "object"
+    },
+    "DirectorSheet": {
+      "additionalProperties": false,
+      "description": "A user-authored transaction. An unlock is deliberately a separate revision.",
+      "properties": {
+        "actors": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ActorMark"
+          },
+          "maxItems": 128,
+          "title": "Actors",
+          "type": "array"
+        },
+        "cameras": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CameraMark"
+          },
+          "maxItems": 128,
+          "title": "Cameras",
+          "type": "array"
+        },
+        "expected_head": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Expected Head",
+          "type": "string"
+        },
+        "expected_revision": {
+          "minimum": 1,
+          "title": "Expected Revision",
+          "type": "integer"
+        },
+        "kind": {
+          "const": "jiang-theatre-director-edits",
+          "default": "jiang-theatre-director-edits",
+          "title": "Kind",
+          "type": "string"
+        },
+        "lock": {
+          "default": [],
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxItems": 512,
+          "title": "Lock",
+          "type": "array"
+        },
+        "media": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/MediaEdit"
+          },
+          "maxItems": 128,
+          "title": "Media",
+          "type": "array"
+        },
+        "reason": {
+          "maxLength": 300,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Reason",
+          "type": "string"
+        },
+        "restore": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Restore"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "shots": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ShotEdit"
+          },
+          "maxItems": 128,
+          "title": "Shots",
+          "type": "array"
+        },
+        "unlock": {
+          "default": [],
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxItems": 512,
+          "title": "Unlock",
+          "type": "array"
+        }
+      },
+      "required": [
+        "expected_revision",
+        "expected_head",
+        "reason"
+      ],
+      "title": "DirectorSheet",
+      "type": "object"
+    },
+    "Focus": {
+      "additionalProperties": false,
+      "description": "Pair only from recent on-site speech or an explicit gaze target in a stage note.",
+      "properties": {
+        "context_id": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Context Id"
+        },
+        "label": {
+          "maxLength": 240,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "partner": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Partner"
+        },
+        "role": {
+          "enum": [
+            "speaker",
+            "listener",
+            "pair",
+            "actor",
+            "prop",
+            "detail",
+            "environment",
+            "action",
+            "anonymous"
+          ],
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "label"
+      ],
+      "title": "Focus",
+      "type": "object"
+    },
+    "Impact": {
+      "additionalProperties": false,
+      "properties": {
+        "after_ms": {
+          "minimum": 1,
+          "title": "After Ms",
+          "type": "integer"
+        },
+        "before_ms": {
+          "minimum": 1,
+          "title": "Before Ms",
+          "type": "integer"
+        },
+        "blocked_groups": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "title": "Blocked Groups",
+          "type": "array"
+        },
+        "changes": {
+          "items": {
+            "$ref": "#/$defs/ShotChange"
+          },
+          "title": "Changes",
+          "type": "array"
+        },
+        "conflicts": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Conflicts",
+          "type": "array"
+        },
+        "locked": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "title": "Locked",
+          "type": "array"
+        },
+        "rebuild_groups": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "title": "Rebuild Groups",
+          "type": "array"
+        },
+        "review_groups": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "title": "Review Groups",
+          "type": "array"
+        },
+        "shifted_groups": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "title": "Shifted Groups",
+          "type": "array"
+        },
+        "shifted_shots": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "title": "Shifted Shots",
+          "type": "array"
+        },
+        "unlocked": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "title": "Unlocked",
+          "type": "array"
+        }
+      },
+      "required": [
+        "changes",
+        "shifted_shots",
+        "rebuild_groups",
+        "shifted_groups",
+        "review_groups",
+        "locked",
+        "unlocked",
+        "before_ms",
+        "after_ms",
+        "blocked_groups",
+        "conflicts"
+      ],
+      "title": "Impact",
+      "type": "object"
+    },
+    "MediaEdit": {
+      "additionalProperties": false,
+      "description": "Omit shot_id to target G; omit entry to remove just this explicit binding.",
+      "properties": {
+        "card_id": {
+          "pattern": "^(character\\.c\\d+\\.\\d+|look\\.c\\d+\\.\\d+\\.v\\d+|scene\\.s\\d+\\.v\\d+|prop\\.p\\d+\\.\\d+\\.v\\d+)$",
+          "title": "Card Id",
+          "type": "string"
+        },
+        "entry": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MediaEntry"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "group_id": {
+          "minimum": 1,
+          "title": "Group Id",
+          "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "image",
+            "audio"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "shot_id": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shot Id"
+        }
+      },
+      "required": [
+        "group_id",
+        "kind",
+        "card_id"
+      ],
+      "title": "MediaEdit",
+      "type": "object"
+    },
+    "MediaEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "card_id": {
+          "pattern": "^(character\\.c\\d+\\.\\d+|look\\.c\\d+\\.\\d+\\.v\\d+|scene\\.s\\d+\\.v\\d+|prop\\.p\\d+\\.\\d+\\.v\\d+)$",
+          "title": "Card Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "image",
+            "audio"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "path": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size": {
+          "minimum": 1,
+          "title": "Size",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "card_id",
+        "revision",
+        "kind",
+        "path",
+        "sha256",
+        "size"
+      ],
+      "title": "MediaEntry",
+      "type": "object"
+    },
+    "Moment": {
+      "additionalProperties": false,
+      "properties": {
+        "aim_end": {
+          "$ref": "#/$defs/Point"
+        },
+        "aim_start": {
+          "$ref": "#/$defs/Point"
+        },
+        "channel": {
+          "enum": [
+            "无对白",
+            "同期",
+            "画外音",
+            "画外续声",
+            "远端",
+            "混合声源",
+            "未署名"
+          ],
+          "title": "Channel",
+          "type": "string"
+        },
+        "end": {
+          "$ref": "#/$defs/Point"
+        },
+        "end_ms": {
+          "minimum": 1,
+          "title": "End Ms",
+          "type": "integer"
+        },
+        "frame_id": {
+          "minimum": 1,
+          "title": "Frame Id",
+          "type": "integer"
+        },
+        "speaker": {
+          "anyOf": [
+            {
+              "maxLength": 240,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Speaker"
+        },
+        "start": {
+          "$ref": "#/$defs/Point"
+        },
+        "start_ms": {
+          "minimum": 0,
+          "title": "Start Ms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "frame_id",
+        "start_ms",
+        "end_ms",
+        "channel",
+        "start",
+        "end",
+        "aim_start",
+        "aim_end"
+      ],
+      "title": "Moment",
+      "type": "object"
+    },
+    "Point": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "X",
+          "type": "integer"
+        },
+        "y": {
+          "maximum": 700,
+          "minimum": 0,
+          "title": "Y",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "title": "Point",
+      "type": "object"
+    },
+    "Revision": {
+      "additionalProperties": false,
+      "properties": {
+        "head": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Head",
+          "type": "string"
+        },
+        "impact": {
+          "$ref": "#/$defs/Impact"
+        },
+        "kind": {
+          "const": "jiang-theatre-director-preview",
+          "title": "Kind",
+          "type": "string"
+        },
+        "result_digest": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Result Digest",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "sheet": {
+          "$ref": "#/$defs/DirectorSheet"
+        }
+      },
+      "required": [
+        "kind",
+        "schema_version",
+        "sheet",
+        "impact",
+        "result_digest",
+        "head"
+      ],
+      "title": "Revision",
+      "type": "object"
+    },
+    "ShotChange": {
+      "additionalProperties": false,
+      "properties": {
+        "facets": {
+          "items": {
+            "enum": [
+              "camera",
+              "timing",
+              "stage",
+              "references",
+              "boundary",
+              "issues"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Facets",
+          "type": "array"
+        },
+        "shot_id": {
+          "minimum": 1,
+          "title": "Shot Id",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "shot_id",
+        "facets"
+      ],
+      "title": "ShotChange",
+      "type": "object"
+    },
+    "ShotDesign": {
+      "additionalProperties": false,
+      "properties": {
+        "angle": {
+          "enum": [
+            "平视",
+            "俯拍",
+            "仰拍",
+            "侧面",
+            "过肩",
+            "主观",
+            "背面"
+          ],
+          "title": "Angle",
+          "type": "string"
+        },
+        "audios": {
+          "items": {
+            "$ref": "#/$defs/Slot"
+          },
+          "title": "Audios",
+          "type": "array"
+        },
+        "end_ms": {
+          "minimum": 1,
+          "title": "End Ms",
+          "type": "integer"
+        },
+        "episode": {
+          "minimum": 1,
+          "title": "Episode",
+          "type": "integer"
+        },
+        "focus": {
+          "$ref": "#/$defs/Focus"
+        },
+        "group_id": {
+          "minimum": 1,
+          "title": "Group Id",
+          "type": "integer"
+        },
+        "images": {
+          "items": {
+            "$ref": "#/$defs/Slot"
+          },
+          "minItems": 1,
+          "title": "Images",
+          "type": "array"
+        },
+        "locked": {
+          "title": "Locked",
+          "type": "boolean"
+        },
+        "moments": {
+          "items": {
+            "$ref": "#/$defs/Moment"
+          },
+          "minItems": 1,
+          "title": "Moments",
+          "type": "array"
+        },
+        "movement": {
+          "enum": [
+            "固定",
+            "缓推",
+            "后拉",
+            "横移",
+            "跟拍",
+            "小弧环绕"
+          ],
+          "title": "Movement",
+          "type": "string"
+        },
+        "purpose": {
+          "enum": [
+            "建立",
+            "发言",
+            "双人关系",
+            "反打",
+            "听者",
+            "反应",
+            "动作",
+            "道具",
+            "细节",
+            "画外音",
+            "远端对白",
+            "声源切换",
+            "未署名",
+            "留白"
+          ],
+          "title": "Purpose",
+          "type": "string"
+        },
+        "scene": {
+          "minimum": 1,
+          "title": "Scene",
+          "type": "integer"
+        },
+        "shot_id": {
+          "minimum": 1,
+          "title": "Shot Id",
+          "type": "integer"
+        },
+        "size": {
+          "enum": [
+            "大远景",
+            "远景",
+            "全景",
+            "中景",
+            "近景",
+            "特写",
+            "大特写"
+          ],
+          "title": "Size",
+          "type": "string"
+        },
+        "start_ms": {
+          "minimum": 0,
+          "title": "Start Ms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "shot_id",
+        "group_id",
+        "episode",
+        "scene",
+        "locked",
+        "focus",
+        "purpose",
+        "angle",
+        "size",
+        "movement",
+        "start_ms",
+        "end_ms",
+        "moments",
+        "images",
+        "audios"
+      ],
+      "title": "ShotDesign",
+      "type": "object"
+    },
+    "ShotEdit": {
+      "additionalProperties": false,
+      "properties": {
+        "angle": {
+          "anyOf": [
+            {
+              "enum": [
+                "平视",
+                "俯拍",
+                "仰拍",
+                "侧面",
+                "过肩",
+                "主观",
+                "背面"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Angle"
+        },
+        "duration_ms": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration Ms"
+        },
+        "movement": {
+          "anyOf": [
+            {
+              "enum": [
+                "固定",
+                "缓推",
+                "后拉",
+                "横移",
+                "跟拍",
+                "小弧环绕"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Movement"
+        },
+        "shot_id": {
+          "minimum": 1,
+          "title": "Shot Id",
+          "type": "integer"
+        },
+        "size": {
+          "anyOf": [
+            {
+              "enum": [
+                "大远景",
+                "远景",
+                "全景",
+                "中景",
+                "近景",
+                "特写",
+                "大特写"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Size"
+        },
+        "subject": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Subject"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "shot_id"
+      ],
+      "title": "ShotEdit",
+      "type": "object"
+    },
+    "Slot": {
+      "additionalProperties": false,
+      "properties": {
+        "card_id": {
+          "anyOf": [
+            {
+              "pattern": "^(character\\.c\\d+\\.\\d+|look\\.c\\d+\\.\\d+\\.v\\d+|scene\\.s\\d+\\.v\\d+|prop\\.p\\d+\\.\\d+\\.v\\d+)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Card Id"
+        },
+        "character_id": {
+          "anyOf": [
+            {
+              "pattern": "^(character\\.c\\d+\\.\\d+|look\\.c\\d+\\.\\d+\\.v\\d+|scene\\.s\\d+\\.v\\d+|prop\\.p\\d+\\.\\d+\\.v\\d+)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Character Id"
+        },
+        "checksum": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Checksum"
+        },
+        "frames": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "title": "Frames",
+          "type": "array"
+        },
+        "kind": {
+          "enum": [
+            "scene",
+            "person",
+            "prop",
+            "layout",
+            "audio"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 240,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Label",
+          "type": "string"
+        },
+        "number": {
+          "minimum": 1,
+          "title": "Number",
+          "type": "integer"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revision"
+        },
+        "status": {
+          "enum": [
+            "unresolved",
+            "unlisted",
+            "listed",
+            "derived"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "number",
+        "kind",
+        "label",
+        "status",
+        "frames"
+      ],
+      "title": "Slot",
+      "type": "object"
+    },
+    "Subject": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "person",
+            "reaction",
+            "prop",
+            "speaker",
+            "listener",
+            "pair",
+            "environment"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "Subject",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "changes": {
+      "items": {
+        "$ref": "#/$defs/DesignChange"
+      },
+      "title": "Changes",
+      "type": "array"
+    },
+    "kind": {
+      "const": "jiang-theatre-workbench-preview",
+      "default": "jiang-theatre-workbench-preview",
+      "title": "Kind",
+      "type": "string"
+    },
+    "project": {
+      "maxLength": 48,
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9_-]*$",
+      "title": "Project",
+      "type": "string"
+    },
+    "record": {
+      "$ref": "#/$defs/Revision"
+    },
+    "review_id": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Review Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "scope": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Scope",
+      "type": "string"
+    }
+  },
+  "required": [
+    "project",
+    "scope",
+    "record",
+    "changes",
+    "review_id"
+  ],
+  "title": "ChangePreview",
+  "type": "object"
+}

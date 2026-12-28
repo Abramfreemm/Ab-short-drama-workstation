@@ -207,6 +207,14 @@ def apply_revision(
     )
 
 
+def adopt_preview(book: DirectorBook, record: Revision, *, strict: bool = False) -> DirectorBook:
+    """Replay every preview field, including indirect changes, before accepting it."""
+    revised = apply_revision(book, record.sheet, expected_result=record.head, strict=strict)
+    if revised.history[-1] != record:
+        raise ValueError("预览回执与重放不一致，未写入")
+    return revised
+
+
 def restore_sheet(book: DirectorBook, version: int, reason: str) -> DirectorSheet:
     return DirectorSheet(
         expected_revision=book.revision, expected_head=book.head, reason=reason, restore=version

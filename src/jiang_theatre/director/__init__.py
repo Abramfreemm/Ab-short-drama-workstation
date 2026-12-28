@@ -4,6 +4,7 @@ from jiang_theatre.director.contracts import DirectorSheet, Impact, Revision, Sh
 from jiang_theatre.director.history import (
     DirectorBook,
     Proposal,
+    adopt_preview,
     apply_revision,
     preview_revision,
     restore_sheet,
@@ -30,6 +31,7 @@ __all__ = [
     "ShotEdit",
     "Subject",
     "Timeline",
+    "adopt_preview",
     "apply_revision",
     "diff_markdown",
     "director_markdown",

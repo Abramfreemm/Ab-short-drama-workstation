@@ -64,6 +64,8 @@ from jiang_theatre.timing import TimingPlan
 from jiang_theatre.timing_cli import add_timing_commands
 from jiang_theatre.visual import StyleOptions, StylePlan, StyleProfile
 from jiang_theatre.visual_cli import add_style_commands
+from jiang_theatre.workbench import ChangePreview, CommitReceipt, ShotView
+from jiang_theatre.workbench_cli import add_workbench_commands
 
 
 def _option_changes(args: argparse.Namespace) -> dict[str, object]:
@@ -387,6 +389,9 @@ def _schemas(args: argparse.Namespace) -> int:
         "style-profile": StyleProfile,
         "style-options": StyleOptions,
         "style-plan": StylePlan,
+        "workbench-shot": ShotView,
+        "workbench-preview": ChangePreview,
+        "workbench-receipt": CommitReceipt,
     }
     for name, model in models.items():
         destination = output / f"{name}.schema.json"
@@ -533,6 +538,9 @@ def build_parser() -> argparse.ArgumentParser:
     add_production_commands(
         subparsers.add_parser("production", help="第三部分 E：生成组、素材清单与离线预检"),
         _script_input,
+    )
+    add_workbench_commands(
+        subparsers.add_parser("workbench", help="第五部分 A：本机单镜审阅与确认提交")
     )
     add_director_commands(
         subparsers.add_parser("director", help="第三部分 F：导演修订、锁镜、预览和历史恢复")

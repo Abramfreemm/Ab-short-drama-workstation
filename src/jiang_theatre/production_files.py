@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import os
 import re
-import stat
 import struct
 import zlib
 from collections.abc import Iterator
@@ -23,6 +22,7 @@ from jiang_theatre.production.media import (
     validate_media_path,
     verify_manifest,
 )
+from jiang_theatre.security import local_directory, local_stat
 
 _MAX_FILE = 32 * 1024 * 1024
 _MAX_TOTAL = 512 * 1024 * 1024
@@ -200,30 +200,6 @@ def _safe_errors() -> Iterator[None]:
         raise ValueError("媒体文件头或数据块不完整") from None
 
 
-def _stat(path: Path, *, directory: bool) -> os.stat_result:
-    info = path.lstat()
-    if stat.S_ISLNK(info.st_mode) or (
-        getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
-    ):
-        raise ValueError("媒体目录及文件不允许链接或重解析点")
-    if directory:
-        if not stat.S_ISDIR(info.st_mode):
-            raise ValueError("媒体目录无效")
-    elif not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
-        raise ValueError("媒体必须是非链接的普通文件")
-    return info
-
-
-def _root(root: Path) -> Path:
-    if not isinstance(root, Path) or str(root).startswith(("\\\\", "//")) or "\0" in str(root):
-        raise ValueError("须显式指定本地媒体目录")
-    base = root.absolute()
-    for parent in reversed(base.parents):
-        _stat(parent, directory=True)
-    _stat(base, directory=True)
-    return base
-
-
 def _opener(path: str, flags: int) -> int:
     return os.open(path, flags | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
 
@@ -234,9 +210,9 @@ def _inspect(
     *parents, name = relative.split("/")
     for part in parents:
         base /= part
-        _stat(base, directory=True)
+        local_stat(base, directory=True)
     path = base / name
-    info = _stat(path, directory=False)
+    info = local_stat(path, directory=False)
     if not 0 < info.st_size <= min(_MAX_FILE, remaining):
         raise ValueError("媒体为空、单文件超过 32 MiB 或合计超过 512 MiB")
     if expected is not None and info.st_size != expected:
@@ -257,7 +233,7 @@ def scan_media(pack: AssetPack, root: Path) -> MediaManifest:
     entries: list[MediaEntry] = []
     remaining = _MAX_TOTAL
     with _safe_errors():
-        base = _root(root)
+        base = local_directory(root)
         with os.scandir(base) as files:
             for index, file in enumerate(files):
                 if index >= _MAX_DIRECTORY_ENTRIES:
@@ -310,7 +286,7 @@ def inspect_take(
         raise ValueError("媒体类型或目标卡不匹配")
     validate_media_path(relative, kind)
     with _safe_errors():
-        size, checksum = _inspect(_root(root), relative, _MAX_FILE)
+        size, checksum = _inspect(local_directory(root), relative, _MAX_FILE)
     return MediaEntry(
         card_id=card_id,
         revision=card.revision,
@@ -325,7 +301,7 @@ def verify_files(entries: tuple[MediaEntry, ...], root: Path) -> None:
     """Byte checks for already bound entries, including distinct local takes of one card."""
     remaining = _MAX_TOTAL
     with _safe_errors():
-        base = _root(root)
+        base = local_directory(root)
         for item in entries:
             entry = MediaEntry.model_validate(item)
             size, sha256 = _inspect(base, entry.path, remaining, entry.size)

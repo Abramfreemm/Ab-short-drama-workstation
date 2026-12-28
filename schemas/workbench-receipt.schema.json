@@ -1,0 +1,120 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "changed_shots": {
+      "items": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "title": "Changed Shots",
+      "type": "array"
+    },
+    "head": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Head",
+      "type": "string"
+    },
+    "kind": {
+      "const": "jiang-theatre-workbench-receipt",
+      "default": "jiang-theatre-workbench-receipt",
+      "title": "Kind",
+      "type": "string"
+    },
+    "locked": {
+      "items": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "title": "Locked",
+      "type": "array"
+    },
+    "previous_head": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Previous Head",
+      "type": "string"
+    },
+    "project": {
+      "maxLength": 48,
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9_-]*$",
+      "title": "Project",
+      "type": "string"
+    },
+    "rebuild_groups": {
+      "items": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "title": "Rebuild Groups",
+      "type": "array"
+    },
+    "restored_from": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Restored From"
+    },
+    "review_groups": {
+      "items": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "title": "Review Groups",
+      "type": "array"
+    },
+    "review_id": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Review Id",
+      "type": "string"
+    },
+    "revision": {
+      "minimum": 1,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "shifted_groups": {
+      "items": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "title": "Shifted Groups",
+      "type": "array"
+    },
+    "unlocked": {
+      "items": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "title": "Unlocked",
+      "type": "array"
+    }
+  },
+  "required": [
+    "project",
+    "revision",
+    "head",
+    "previous_head",
+    "review_id",
+    "changed_shots",
+    "rebuild_groups",
+    "shifted_groups",
+    "review_groups",
+    "locked",
+    "unlocked"
+  ],
+  "title": "CommitReceipt",
+  "type": "object"
+}
