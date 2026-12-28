@@ -3,12 +3,18 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
-from jiang_theatre.director import DirectorBook
+from jiang_theatre.director import DirectorBook, DirectorSheet
+from jiang_theatre.grading_cli import json_text
 from jiang_theatre.security import read_json_object, write_contract_atomic
 from jiang_theatre.storage import ProjectLibrary, WorkspaceStore
 from jiang_theatre.storage.legacy import migrate_browser_backup
+from jiang_theatre.workbench import ChangePreview
+from jiang_theatre.workbench.report import review_markdown
+from jiang_theatre.workbench.sqlite import SqliteWorkbench
+from jiang_theatre.workbench_cli import confirm_review
 
 
 def _import_projects(store: WorkspaceStore, source: Path) -> None:
@@ -30,6 +36,14 @@ def _run(args: argparse.Namespace) -> int:
     if args.action == "create":
         store = WorkspaceStore.create(args.database, journal_mode=args.journal_mode)
         print(f"已创建空工作区：{store.path}")
+    elif args.action == "migrate":
+        result = WorkspaceStore.migrate(args.database, backup=args.backup)
+        if result.previous_version == result.current_version:
+            print(f"工作区结构已是最新版本：{result.current_version}")
+        else:
+            print(f"已升级工作区结构：V{result.previous_version} → V{result.current_version}")
+            print(f"迁移前备份：{result.backup}")
+        return 0
     elif args.action == "restore":
         restored = WorkspaceStore.restore(args.backup, args.output)
         print(f"已恢复为新工作区：{restored.path}")
@@ -90,6 +104,43 @@ def _handle(args: argparse.Namespace) -> int:
     return _run(args)
 
 
+def _workbench(args: argparse.Namespace) -> int:
+    store = WorkspaceStore(args.database)
+    action = args.wb_action
+    if action == "shot":
+        w = SqliteWorkbench(store, args.project_id, args.book_id)
+        shot = w.shot(args.shot)
+        print(json_text(shot.model_dump(mode="json", exclude_none=True)), end="")
+        return 0
+    if action == "preview":
+        w = SqliteWorkbench(store, args.project_id, args.book_id)
+        sheet = DirectorSheet.model_validate(read_json_object(args.sheet))
+        review = w.preview(sheet)
+        if args.output:
+            if args.output.name.lower().endswith((".director.json", ".lock")):
+                raise ValueError("审阅稿不能使用正式导演本或写锁的保留文件名")
+            write_contract_atomic(args.output, review)
+        print(
+            review_markdown(review)
+            if args.markdown
+            else json_text(review.model_dump(mode="json", exclude_none=True)),
+            end="",
+        )
+        return 0 if review.applicable else 2
+    w = SqliteWorkbench(store, args.project_id, args.book_id, confirm=confirm_review)
+    if action == "apply":
+        review = ChangePreview.model_validate(read_json_object(args.preview))
+        receipt = w.apply(review, operation_id=args.operation_id)
+        print(json_text(receipt.model_dump(mode="json", exclude_none=True)), end="")
+        return 0
+    old = w.operation(args.operation_id)
+    if old is None:
+        print("未找到该操作编号的已提交回执", file=sys.stderr)
+        return 2
+    print(json_text(old.model_dump(mode="json", exclude_none=True)), end="")
+    return 0
+
+
 def add_workspace_commands(parser: argparse.ArgumentParser) -> None:
     cmds = parser.add_subparsers(dest="action", required=True)
     create = cmds.add_parser("create", help="新建一个空的 SQLite 工作区，拒绝覆盖已有文件")
@@ -141,6 +192,29 @@ def add_workspace_commands(parser: argparse.ArgumentParser) -> None:
     restore.add_argument("backup", type=Path)
     restore.add_argument("-o", "--output", required=True, type=Path)
 
+    migrate = cmds.add_parser("migrate", help="把旧结构工作区升级到当前结构，先保存备份")
+    migrate.add_argument("database", type=Path)
+    migrate.add_argument("--backup", type=Path, help="可选：迁移前备份路径，默认同目录新文件")
+
+    workbench = cmds.add_parser("workbench", help="SQLite 工作区的单镜查询、预览和确认提交")
+    wcmd = workbench.add_subparsers(dest="wb_action", required=True)
+    shot = wcmd.add_parser("shot", help="只读查询当前版本的一个摄影镜")
+    shot.add_argument("--shot", required=True, type=int)
+    preview = wcmd.add_parser("preview", help="预览单镜修订或恢复，不改正式导演本")
+    preview.add_argument("--sheet", type=Path, required=True)
+    preview.add_argument("--markdown", action="store_true", help="终端显示中文差异")
+    preview.add_argument("-o", "--output", type=Path, help="可选：另存审阅稿")
+    apply = wcmd.add_parser("apply", help="终端确认并重新检查版本、锁与影响，追加导演本")
+    apply.add_argument("--preview", type=Path, required=True)
+    apply.add_argument("--operation-id", required=True, help="本次操作唯一编号，重试须沿用")
+    receipt = wcmd.add_parser("receipt", help="按操作编号查询已提交的幂等回执")
+    receipt.add_argument("--operation-id", required=True)
+    for sub in (shot, preview, apply, receipt):
+        sub.add_argument("--project-id", required=True, help="完整项目 ID")
+        sub.add_argument("--book-id", required=True, help="完整导演本 ID")
+        sub.add_argument("database", type=Path)
+        sub.set_defaults(handler=_workbench)
+
     for sub in (
         create,
         info,
@@ -152,6 +226,7 @@ def add_workspace_commands(parser: argparse.ArgumentParser) -> None:
         export_book,
         verify,
         backup,
+        migrate,
     ):
         sub.set_defaults(handler=_handle)
     restore.set_defaults(handler=_handle)

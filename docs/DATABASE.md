@@ -1,10 +1,10 @@
 # 第五部分 B.1 · 本地 SQLite 工作区
 
-**匠之剧场 0.6.1 · 2026-12-28**　[快速安装](../README.md#快速开始) · [路线图](ROADMAP.md) · [持久化设计](PERSISTENCE.md) · [5A 统一业务服务](SERVICE.md) · [安全约定](../SECURITY.md)
+**匠之剧场 0.6.2 · 2026-12-29**　[快速安装](../README.md#快速开始) · [路线图](ROADMAP.md) · [持久化设计](PERSISTENCE.md) · [SQLite 事务提交](SQLITE_WORKBENCH.md) · [5A 统一业务服务](SERVICE.md) · [安全约定](../SECURITY.md)
 
-0.6.1 交付 **5B.1：SQLite 工作区基础与无损迁移**。它把已有的项目库和 3F 导演本显式导入一个本地数据库，能原样导出，能备份到单文件并恢复为新工作区。原项目库、原导演本和其他 JSON 文件不被移动或覆盖。
+0.6.1 交付 **5B.1：SQLite 工作区基础与无损迁移**；0.6.2 在该结构上升至版本 2，加入 **5B.2 持久化业务服务**。工作区可显式导入项目库和 3F 导演本，能原样导出，能备份到单文件并恢复为新工作区。原项目库、原导演本和其他 JSON 文件不被移动或覆盖。
 
-本版是本地存储基础，不是新的业务提交入口：`workbench` 仍按 5A 直接使用 JSON 导演本；数据库版预览、确认、条件提交和幂等回执属于 **5B.2**。没有启动 HTTP 服务、MCP、图形窗口、模型调用或付费生成，也不迁移媒体、生产任务或旧版缓存。4F 导演方案整合仍待开发。
+`workbench` 文件模式仍按 5A 直接使用 JSON 导演本，行为不变；SQLite 工作台的预览、确认、条件提交、幂等回执及旧库迁移见 [SQLite 事务提交](SQLITE_WORKBENCH.md)。没有启动 HTTP 服务、MCP、图形窗口、模型调用或付费生成，也不迁移媒体、生产任务或旧版缓存。4F 导演方案整合仍待开发。
 
 ## 1. 建立一个工作区并导入已有项目
 
@@ -44,6 +44,8 @@ jiang workspace export-book output/studio/workspace.sqlite --book <完整导演�
 
 `verify` 先运行 SQLite 的完整性与外键检查，再逐项检查项目输入摘要、当前项目指针、导演版本链和同源关系。数据库通过页完整性检查不代表业务内容正确：即使一条修订仍是合法 JSON，替换其中的历史理由也会被重放拒绝。
 
+**建议旧库先执行迁移**。0.6.1 创建的数据库结构版本是 1；若用 0.6.2 直接打开会提示需要升级，不会静默改动。先运行 `jiang workspace migrate output/studio/workspace.sqlite`：程序核验旧结构、生成并校验单文件备份，再在同一写锁与事务中升级到版本 2。也可用 `restore` 把旧备份恢复为新实例。旧的更低版本程序不能打开新结构。
+
 ## 3. 备份、恢复与运行模式
 
 ```bash
@@ -52,7 +54,7 @@ jiang workspace restore output/studio/backup.sqlite -o output/studio/restored.sq
 jiang workspace info output/studio/restored.sqlite
 ```
 
-`backup` 在核验后用 SQLite Backup API 生成一致的快照，并转为单文件兼容模式；目标已存在时拒绝，不提供覆盖开关。备份包含项目输入、项目元数据、导演基线和修订；**不包含**外部图片、视频、音频或旧项目库中的无关字段。
+`backup` 在核验后用 SQLite Backup API 生成一致的快照，并转为单文件兼容模式；目标已存在时拒绝，不提供覆盖开关。备份包含项目输入、项目元数据、导演基线、修订及 v2 起存在的操作回执；**不包含**外部图片、视频、音频或旧项目库中的无关字段。`restore` 会读取旧、新结构备份并升级/校验到新实例。
 
 `restore` 先核验备份，再在目标位置原子发布一个新工作区，并生成新的工作区实例 ID。恢复到已存在路径会拒绝，旧库和备份本身都保持不变；归档后请同时保留你自己的备份校验记录。后续审批机制会按实例 ID 隔离，因此换目录、复制文件或恢复副本都不会让旧批准自动生效。
 
@@ -87,16 +89,19 @@ book = store.book(store.books()[0].book_id)
 | `import_library(library)` | 只向空工作区导入 `ProjectLibrary`，事务内原子提交。 |
 | `add_book(book, project_id=None)` | 导入 3F `DirectorBook`；给定项目时强制同源核对。 |
 | `projects()` / `export_library(...)` / `books(...)` / `book(...)` | 只读查询与 JSON 等价对象重建。 |
-| `verify()` | 数据库与领域内容的完整核验。 |
+| `linked_book(project_id, book_id)` / `find_operation(project_id, operation_id)` | 读取同源关联或当前实例的持久化回执。 |
+| `commit_revision(...)` | 低层条件提交：核对父版、输入、实例与回执，原子追加修订和回执。业务调用优先使用 `SqliteWorkbench`。 |
+| `verify()` | 数据库、领域内容与操作回执的完整核验。 |
+| `WorkspaceStore.migrate(path, backup=None)` | 旧结构核验、备份后在同一锁内升级。 |
 | `backup(destination)` / `WorkspaceStore.restore(backup, destination)` | 单文件一致备份与恢复为新实例。 |
 
 ## 5. 当前数据边界和限制
 
-数据库结构版本为 `application_id` 标识的 `1`，包含 `project_inputs`、`projects`、`workspace`、`director_books`、`director_versions` 和 `schema_migrations`。项目输入和导演版本不由应用改写或删除，数据库层用触发器阻止直接改写/删除；`director_books` 的当前指针通过延迟外键与真实版本链关联。未知更高结构版本、迁移摘要不符或非本程序格式均拒绝写入。
+数据库结构版本为 `application_id` 标识的 `2`，包含 `project_inputs`、`projects`、`workspace`、`director_books`、`director_versions`、`operation_receipts` 和 `schema_migrations`。项目输入和导演版本不由应用改写或删除，数据库层用触发器阻止直接改写/删除；`director_books` 的当前指针通过延迟外键与真实版本链关联。未知更高结构版本、迁移摘要不符或非本程序格式均拒绝写入。0.6.1 的版本 1 由 `workspace migrate` 或 `restore` 迁入。
 
 - 每个数据库文件由本机单用户使用。不要把活动数据库或伴随文件放进网络共享盘、同步盘或其他程序会替换的目录。
 - SQLite 文件默认不加密；`SECURITY.md` 中的本地文件权限约定同样适用于它。备份也不加密。
-- 这一版尚未接受项目编辑、新的导演修订、任务或媒体登记；这些由 5B.2–4 分别实现。工作台项目代号与这里的完整项目 ID 尚未绑定。
+- 0.6.2 仍未接受项目编辑、任务或媒体登记；这些由 5B.3–4 等后续阶段实现。SQLite 修订提交经 `workspace workbench` 或 `SqliteWorkbench` 使用完整项目 ID 与导演本 ID，见[事务提交说明](SQLITE_WORKBENCH.md)。
 - 不改变原 JSON 工作流，不建立 JSON 与 SQLite 的双主同步。导出的文件只是副本；再次导入须使用新工作区或等后续显式合并能力。
 - 旧浏览器备份转换只保留第一部分已支持的字段，不会把旧界面缓存或平台凭证当作本地事实。
 

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "jiang-theatre"
-version = "0.6.1"
+version = "0.6.2"
 description = "本地优先、确定性、契约驱动的短剧解析与分镜引擎"
 readme = "README.md"
 requires-python = ">=3.11"

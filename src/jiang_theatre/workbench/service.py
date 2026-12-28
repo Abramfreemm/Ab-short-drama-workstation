@@ -1,4 +1,4 @@
-"""Local application boundary: read a current shot or review and commit one journal entry."""
+"""Shared application rules: current shot views, review, confirmation and receipts."""
 
 from __future__ import annotations
 
@@ -107,6 +107,64 @@ def _supported(sheet: DirectorSheet) -> None:
         raise ValueError("工作台一次只接受一镜摄影修订、加锁、解锁或一次恢复")
 
 
+def _shot_view(project: str, book: DirectorBook, shot_id: int) -> ShotView:
+    cut = book.current
+    if type(shot_id) is not int or not 1 <= shot_id <= len(cut.shots):
+        raise ValueError("摄影镜不存在")
+    group = next(g for g in cut.groups if shot_id in g.shot_ids)
+    return ShotView(
+        project=project,
+        revision=book.revision,
+        head=book.head,
+        shot=_design(cut, group, shot_id),
+        pieces=tuple(p for p in group.pieces if p.shot_id == shot_id),
+    )
+
+
+def _review(project: str, scope: str, book: DirectorBook, sheet: DirectorSheet) -> ChangePreview:
+    valid = DirectorSheet.model_validate(sheet)
+    _supported(valid)
+    candidate = preview_revision(book, valid)
+    before, after = candidate.before, candidate.after
+    if (
+        before.overrides != after.overrides
+        or before.layout != after.layout
+        or set(after.required_files) - set(before.required_files)
+    ):
+        raise ValueError("涉及媒体或布局变动，请使用原导演命令核验并另存")
+    impact = candidate.impact
+    ids = sorted(set(impact.changed_shots + impact.locked + impact.unlocked))
+    groups = {s: g.group_id for g in before.groups for s in g.shot_ids}
+    changes = tuple(
+        DesignChange(
+            before=_design(before, before.group(groups[i]), i),
+            after=_design(after, after.group(groups[i]), i),
+        )
+        for i in ids
+    )
+    return ChangePreview.create(project, scope, candidate.record, changes)
+
+
+def _receipt(
+    project: str, reviewed: ChangePreview, previous_head: str, revised: DirectorBook
+) -> CommitReceipt:
+    impact = reviewed.record.impact
+    return CommitReceipt(
+        project=project,
+        revision=revised.revision,
+        head=revised.head,
+        previous_head=previous_head,
+        review_id=reviewed.review_id,
+        changed_shots=impact.changed_shots,
+        rebuild_groups=impact.rebuild_groups,
+        shifted_groups=impact.shifted_groups,
+        review_groups=impact.review_groups,
+        locked=impact.locked,
+        unlocked=impact.unlocked,
+        restored_from=reviewed.record.sheet.restore,
+    )
+
+
 class Workbench:
     """The trusted host selects one existing directory, one project and the approval UI."""
 
@@ -153,18 +211,7 @@ class Workbench:
         return ProjectHead(project=self._project, revision=book.revision, head=book.head)
 
     def shot(self, shot_id: int) -> ShotView:
-        book = self._read()
-        cut = book.current
-        if type(shot_id) is not int or not 1 <= shot_id <= len(cut.shots):
-            raise ValueError("摄影镜不存在")
-        group = next(g for g in cut.groups if shot_id in g.shot_ids)
-        return ShotView(
-            project=self._project,
-            revision=book.revision,
-            head=book.head,
-            shot=_design(cut, group, shot_id),
-            pieces=tuple(p for p in group.pieces if p.shot_id == shot_id),
-        )
+        return _shot_view(self._project, self._read(), shot_id)
 
     def preview(self, sheet: DirectorSheet) -> ChangePreview:
         if not isinstance(sheet, DirectorSheet):
@@ -172,27 +219,7 @@ class Workbench:
         return self._preview(self._read(), sheet)
 
     def _preview(self, book: DirectorBook, sheet: DirectorSheet) -> ChangePreview:
-        valid = DirectorSheet.model_validate(sheet)
-        _supported(valid)
-        candidate = preview_revision(book, valid)
-        before, after = candidate.before, candidate.after
-        if (
-            before.overrides != after.overrides
-            or before.layout != after.layout
-            or set(after.required_files) - set(before.required_files)
-        ):
-            raise ValueError("涉及媒体或布局变动，请使用原导演命令核验并另存")
-        impact = candidate.impact
-        ids = sorted(set(impact.changed_shots + impact.locked + impact.unlocked))
-        groups = {s: g.group_id for g in before.groups for s in g.shot_ids}
-        changes = tuple(
-            DesignChange(
-                before=_design(before, before.group(groups[i]), i),
-                after=_design(after, after.group(groups[i]), i),
-            )
-            for i in ids
-        )
-        return ChangePreview.create(self._project, self._scope, candidate.record, changes)
+        return _review(self._project, self._scope, book, sheet)
 
     def apply(self, preview: ChangePreview) -> CommitReceipt:
         if self._confirm is None:
@@ -216,20 +243,6 @@ class Workbench:
             book = self._read()
             record = reviewed.record
             revised = adopt_preview(book, record, strict=True)
-            impact = record.impact
-            receipt = CommitReceipt(
-                project=self._project,
-                revision=revised.revision,
-                head=revised.head,
-                previous_head=book.head,
-                review_id=reviewed.review_id,
-                changed_shots=impact.changed_shots,
-                rebuild_groups=impact.rebuild_groups,
-                shifted_groups=impact.shifted_groups,
-                review_groups=impact.review_groups,
-                locked=impact.locked,
-                unlocked=impact.unlocked,
-                restored_from=record.sheet.restore,
-            )
+            receipt = _receipt(self._project, reviewed, book.head, revised)
             write_contract_atomic(self._path, revised, overwrite=True)
             return receipt

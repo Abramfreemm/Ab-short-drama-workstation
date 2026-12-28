@@ -6,6 +6,12 @@
 
 后续里程碑和完成标准见[路线图](docs/ROADMAP.md)。
 
+## 0.6.2 · 2026-12-29 · SQLite 事务提交与幂等回执
+
+- [第五部分 B.2](docs/SQLITE_WORKBENCH.md)：新增 `SqliteWorkbench` 与 `workspace workbench`（`shot` / `preview` / `apply` / `receipt`）。共用 5A 单镜视图、预览影响与回执规则；数据库事务内条件更新版本头、追加导演修订并写入持久化回执，支持同一操作编号同请求重放、异请求拒绝。已恢复的新实例和旧预览失效。
+- SQLite 结构升至 v2，新增受触发器保护、与真实导演版本外键关联的 `operation_receipts`；提供 `workspace migrate`，先做并核验旧结构备份，再在同一写锁和事务中升级。恢复会加载并校验旧结构备份，为新工作区生成新实例。低层 `WorkspaceStore` 新增绑定读取与条件提交入口。
+- 不新增运行依赖或公开 JSON 契约；5A 文件模式和原 `workbench` 命令保持不变。5B.3–4 的读视图、任务和媒体及 4F 导演方案整合仍待开发。
+
 ## 0.6.1 · 2026-12-28 · SQLite 工作区基础与无损迁移
 
 - [第五部分 B.1](docs/DATABASE.md)：新增 `workspace` 命令和 `WorkspaceStore`。建立只在本机使用的 SQLite 工作区，显式导入原生项目库、受支持的旧浏览器备份或 3F 导演本；关联项目时核对原稿、参数和来源映射。支持无损 JSON 导出、结构/外键与导演历史重放核验、单文件在线备份及恢复为新实例。

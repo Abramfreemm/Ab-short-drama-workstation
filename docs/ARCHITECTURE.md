@@ -36,7 +36,7 @@
 
 ## 5B.1 本地工作区
 
-`jiang_theatre.storage.workspace` 提供显式的本地 SQLite 工作区，不替代纯领域模块，也不成为默认存储。它把项目输入保存为不可变载荷，把 3F 导演本保存为基线加只追加版本链；事务、外键、触发器、应用标识和结构版本共同限制直接误写。`WorkspaceStore` 负责导入、重建对象、备份与恢复，`workspace_cli.py` 只做参数和文件适配。导出仍使用原有 `ProjectLibrary` 与 `DirectorBook` 契约。工作台提交和可重建读视图尚未接入，见[本地 SQLite 工作区](DATABASE.md)。
+`jiang_theatre.storage.workspace` 提供显式的本地 SQLite 工作区，不替代纯领域模块，也不成为默认存储。它把项目输入保存为不可变载荷，把 3F 导演本保存为基线加只追加版本链；事务、外键、触发器、应用标识和结构版本共同限制直接误写。`WorkspaceStore` 负责导入、重建对象、条件提交、备份与恢复，`workspace_cli.py` 只做参数和文件适配。`workbench/sqlite.py` 的 `SqliteWorkbench` 与 `workbench/service.py` 共用单镜、预览及回执规则，由可信宿主注入确认入口，在数据库事务外等待确认、事务内条件提交。导出仍使用原有 `ProjectLibrary` 与 `DirectorBook` 契约。读视图与任务尚未接入，见[本地 SQLite 工作区](DATABASE.md)和[事务提交](SQLITE_WORKBENCH.md)。
 
 ## 主数据流
 

@@ -13,7 +13,7 @@ from jiang_theatre.security import InputSecurityError, read_json_object, write_c
 from jiang_theatre.workbench import ChangePreview, ProjectHead, Workbench, review_markdown
 
 
-def _confirm(review: ChangePreview) -> str | None:
+def confirm_review(review: ChangePreview) -> str | None:
     if not sys.stdin.isatty() or not sys.stderr.isatty():
         raise ValueError("需要本机交互终端核对并确认，不接受管道或重定向输入")
     print(review_markdown(review), file=sys.stderr)
@@ -38,7 +38,9 @@ def _handle(args: argparse.Namespace) -> int:
 
 
 def _run(args: argparse.Namespace) -> int:
-    w = Workbench(args.root, args.project, confirm=_confirm if args.action == "apply" else None)
+    w = Workbench(
+        args.root, args.project, confirm=confirm_review if args.action == "apply" else None
+    )
     result: ProjectHead
     if args.action == "init":
         result = w.initialize(load_book(args.input))

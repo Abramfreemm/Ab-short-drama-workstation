@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import secrets
 import sqlite3
 import tempfile
@@ -17,13 +18,19 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal, Self
 
-from jiang_theatre.director import DirectorBook
+from jiang_theatre.director import DirectorBook, Revision, adopt_preview
 from jiang_theatre.provenance import digest
-from jiang_theatre.security import local_directory, local_stat, parse_json
+from jiang_theatre.security import (
+    MAX_JSON_BYTES,
+    inspect_json_payload,
+    local_directory,
+    local_stat,
+    parse_json,
+)
 from jiang_theatre.storage.models import Project, ProjectLibrary
 
 APPLICATION_ID = int.from_bytes(b"JTDB", "big")
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 JournalMode = Literal["auto", "wal", "delete"]
 _MIN_SQLITE = (3, 37, 0)
 _WAL_SQLITE = (3, 51, 3)
@@ -102,6 +109,47 @@ _MIGRATION_1 = (
         BEGIN SELECT RAISE(ABORT, '导演版本记录不可删除'); END""",
 )
 
+_MIGRATION_2 = (
+    """CREATE TABLE operation_receipts (
+        instance_id TEXT NOT NULL CHECK(length(instance_id) = 32
+            AND instance_id NOT GLOB '*[^0-9a-f]*'),
+        project_id TEXT NOT NULL REFERENCES projects(project_id),
+        operation_id TEXT NOT NULL CHECK(length(operation_id) BETWEEN 1 AND 128
+            AND operation_id NOT GLOB '*[^A-Za-z0-9._:-]*'
+            AND substr(operation_id, 1, 1) NOT GLOB '*[^A-Za-z0-9]*'),
+        book_id TEXT NOT NULL REFERENCES director_books(book_id),
+        request_digest TEXT NOT NULL CHECK(length(request_digest) = 64
+            AND request_digest NOT GLOB '*[^0-9a-f]*'),
+        review_id TEXT NOT NULL CHECK(length(review_id) = 64
+            AND review_id NOT GLOB '*[^0-9a-f]*'),
+        previous_revision INTEGER NOT NULL CHECK(previous_revision >= 1),
+        previous_head TEXT NOT NULL CHECK(length(previous_head) = 64
+            AND previous_head NOT GLOB '*[^0-9a-f]*'),
+        revision INTEGER NOT NULL CHECK(revision = previous_revision + 1),
+        head TEXT NOT NULL CHECK(length(head) = 64 AND head NOT GLOB '*[^0-9a-f]*'),
+        receipt TEXT NOT NULL,
+        PRIMARY KEY(instance_id, project_id, operation_id),
+        UNIQUE(instance_id, book_id, revision),
+        FOREIGN KEY(book_id, previous_revision, previous_head)
+            REFERENCES director_versions(book_id, revision, head),
+        FOREIGN KEY(book_id, revision, head)
+            REFERENCES director_versions(book_id, revision, head)
+    ) STRICT""",
+    """CREATE TRIGGER operation_receipts_match_book
+        BEFORE INSERT ON operation_receipts
+        WHEN (SELECT project_id FROM director_books WHERE book_id = NEW.book_id)
+            IS NOT NEW.project_id
+        BEGIN SELECT RAISE(ABORT, '操作回执的导演本与项目不符'); END""",
+    """CREATE TRIGGER operation_receipts_immutable_update
+        BEFORE UPDATE ON operation_receipts
+        BEGIN SELECT RAISE(ABORT, '操作回执不可改写'); END""",
+    """CREATE TRIGGER operation_receipts_immutable_delete
+        BEFORE DELETE ON operation_receipts
+        BEGIN SELECT RAISE(ABORT, '操作回执不可删除'); END""",
+)
+
+_OPERATION_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
+
 
 @dataclass(frozen=True, slots=True)
 class _Migration:
@@ -113,7 +161,7 @@ class _Migration:
         return digest("\n".join(self.statements))
 
 
-_MIGRATIONS = (_Migration(SCHEMA_VERSION, _MIGRATION_1),)
+_MIGRATIONS = (_Migration(1, _MIGRATION_1), _Migration(2, _MIGRATION_2))
 
 
 @dataclass(frozen=True, slots=True)
@@ -131,6 +179,71 @@ class BookSummary:
     project_id: str | None
     revision: int
     head: str
+
+
+@dataclass(frozen=True, slots=True)
+class OperationRecord:
+    operation_id: str
+    project_id: str
+    book_id: str
+    request_digest: str
+    review_id: str
+    previous_revision: int
+    previous_head: str
+    revision: int
+    head: str
+    receipt_json: str
+
+
+@dataclass(frozen=True, slots=True)
+class OperationCommit:
+    receipt_json: str
+    replayed: bool
+
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"JSON 包含非法数值：{value}")
+
+
+def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"JSON 包含重复字段：{key}")
+        result[key] = value
+    return result
+
+
+def _strict_parse_object(text: str) -> dict[str, Any]:
+    if len(text.encode("utf-8")) > MAX_JSON_BYTES:
+        raise ValueError("操作回执超过可读大小上限")
+    try:
+        payload = json.loads(
+            text,
+            parse_constant=_reject_json_constant,
+            object_pairs_hook=_unique_object,
+        )
+    except (json.JSONDecodeError, RecursionError):
+        raise ValueError("操作回执不是唯一的有效 JSON 对象") from None
+    if not isinstance(payload, dict):
+        raise ValueError("操作回执不是 JSON 对象")
+    inspect_json_payload(payload)
+    return payload
+
+
+@dataclass(frozen=True, slots=True)
+class LinkedBook:
+    instance_id: str
+    project_id: str
+    input_id: str
+    book: DirectorBook
+
+
+@dataclass(frozen=True, slots=True)
+class MigrationResult:
+    previous_version: int
+    current_version: int
+    backup: Path | None
 
 
 def _is_hex(value: object, length: int) -> bool:
@@ -328,7 +441,7 @@ def _validate_existing_journal(db: sqlite3.Connection) -> None:
         raise ValueError("工作区数据库使用了不支持的日志模式")
 
 
-def _validate_schema(db: sqlite3.Connection) -> None:
+def _validate_schema_version(db: sqlite3.Connection) -> int:
     try:
         application = (db.execute("PRAGMA application_id").fetchone() or (None,))[0]
         version = (db.execute("PRAGMA user_version").fetchone() or (None,))[0]
@@ -340,18 +453,41 @@ def _validate_schema(db: sqlite3.Connection) -> None:
         raise ValueError("不是匠之剧场工作区数据库，或数据库结构不完整") from None
     if application != APPLICATION_ID:
         raise ValueError("不是匠之剧场工作区数据库")
-    if not isinstance(version, int) or version < 1:
+    if type(version) is not int or version < 1:
         raise ValueError("工作区数据库结构版本无效")
     if version > SCHEMA_VERSION:
         raise ValueError("工作区数据库由更新版本创建，请升级程序后再打开")
-    if version != SCHEMA_VERSION:
-        raise ValueError("工作区数据库结构版本与程序不一致，尚未提供自动升级")
-    expected = [(migration.version, migration.checksum) for migration in _MIGRATIONS]
+    expected = [
+        (migration.version, migration.checksum)
+        for migration in _MIGRATIONS
+        if migration.version <= version
+    ]
     actual = [(row[0], row[1]) for row in rows]
     if actual != expected:
         raise ValueError("工作区数据库迁移记录缺失或被改写")
     if workspace is None or not _is_hex(workspace[0], 32):
         raise ValueError("工作区实例标识缺失或损坏")
+    return version
+
+
+def _validate_schema(db: sqlite3.Connection) -> None:
+    version = _validate_schema_version(db)
+    if version != SCHEMA_VERSION:
+        raise ValueError(
+            f"工作区数据库结构版本为 {version}，需要升级到 {SCHEMA_VERSION}；"
+            "请先运行 workspace migrate"
+        )
+
+
+def _workspace_instance(db: sqlite3.Connection) -> str:
+    row = db.execute("SELECT instance_id FROM workspace WHERE singleton=1").fetchone()
+    if row is None or not _is_hex(row[0], 32):
+        raise ValueError("工作区实例标识缺失或损坏")
+    return row[0]  # type: ignore[no-any-return]
+
+
+def _operation_id_valid(operation_id: object) -> bool:
+    return isinstance(operation_id, str) and _OPERATION_RE.fullmatch(operation_id) is not None
 
 
 def _create_schema(db: sqlite3.Connection, instance_id: str) -> None:
@@ -528,6 +664,136 @@ def _verify_book_for_project(book: DirectorBook, project: Project) -> None:
     if beats.source_map != project.source_map:
         raise ValueError("导演本的来源映射与关联项目不一致")
     book.base.verify_source(project.script, source_map=project.source_map)
+
+
+def _load_operation(
+    db: sqlite3.Connection, instance_id: str, project_id: str, operation_id: str
+) -> OperationRecord | None:
+    row = db.execute(
+        """SELECT operation_id, project_id, book_id, request_digest, review_id,
+            previous_revision, previous_head, revision, head, receipt
+            FROM operation_receipts
+            WHERE instance_id = ? AND project_id = ? AND operation_id = ?""",
+        (instance_id, project_id, operation_id),
+    ).fetchone()
+    if row is None:
+        return None
+    return OperationRecord(
+        operation_id=row["operation_id"],
+        project_id=row["project_id"],
+        book_id=row["book_id"],
+        request_digest=row["request_digest"],
+        review_id=row["review_id"],
+        previous_revision=row["previous_revision"],
+        previous_head=row["previous_head"],
+        revision=row["revision"],
+        head=row["head"],
+        receipt_json=row["receipt"],
+    )
+
+
+def _verify_core_data(db: sqlite3.Connection) -> None:
+    projects = _load_projects(db)
+    active = _active_project(db)
+    if projects:
+        if active is None or active not in {p.id for p in projects}:
+            raise ValueError("当前项目指向不存在")
+        ProjectLibrary.of(projects, active)
+    elif active is not None:
+        raise ValueError("空工作区仍有当前项目")
+    book_rows = db.execute(
+        "SELECT book_id, project_id, input_id FROM director_books ORDER BY book_id"
+    ).fetchall()
+    for book_row in book_rows:
+        book = _load_book(db, book_row["book_id"])
+        if book_row["project_id"] is None:
+            if book_row["input_id"] is not None:
+                raise ValueError("未关联导演本不应绑定项目输入")
+            continue
+        row = db.execute(
+            _PROJECT_SELECT + " WHERE i.input_id = ? AND p.project_id = ?",
+            (book_row["input_id"], book_row["project_id"]),
+        ).fetchone()
+        if row is None:
+            raise ValueError("导演本关联的项目或输入版本缺失")
+        _verify_book_for_project(book, _project_from_row(row))
+
+
+def _expected_receipt(
+    *,
+    project_id: str,
+    revision: int,
+    head: str,
+    previous_head: str,
+    review_id: str,
+    record: dict[str, Any],
+) -> dict[str, Any] | None:
+    impact = record.get("impact")
+    sheet = record.get("sheet")
+    if not isinstance(impact, dict) or not isinstance(sheet, dict):
+        return None
+    changes = impact.get("changes")
+    if not isinstance(changes, list) or not all(isinstance(c, dict) for c in changes):
+        return None
+    return {
+        "kind": "jiang-theatre-workbench-receipt",
+        "schema_version": "1.0",
+        "project": project_id,
+        "revision": revision,
+        "head": head,
+        "previous_head": previous_head,
+        "review_id": review_id,
+        "changed_shots": [c.get("shot_id") for c in changes],
+        "rebuild_groups": impact.get("rebuild_groups"),
+        "shifted_groups": impact.get("shifted_groups"),
+        "review_groups": impact.get("review_groups"),
+        "locked": impact.get("locked"),
+        "unlocked": impact.get("unlocked"),
+        "restored_from": sheet.get("restore"),
+    }
+
+
+def _verify_operations(db: sqlite3.Connection) -> None:
+    rows = db.execute(
+        """SELECT r.instance_id, r.project_id, r.operation_id, r.book_id,
+            r.request_digest, r.review_id, r.previous_revision, r.previous_head,
+            r.revision, r.head, r.receipt, b.project_id AS book_project,
+            v.parent_head AS parent_head, v.record AS record
+            FROM operation_receipts r
+            JOIN director_books b ON b.book_id = r.book_id
+            JOIN director_versions v ON v.book_id = r.book_id AND v.revision = r.revision"""
+    ).fetchall()
+    for row in rows:
+        if row["book_project"] != row["project_id"]:
+            raise ValueError("操作回执与导演本所属项目不一致")
+        if (
+            not _is_hex(row["instance_id"], 32)
+            or not _is_hex(row["request_digest"], 64)
+            or not _operation_id_valid(row["operation_id"])
+            or not _is_hex(row["previous_head"], 64)
+            or row["parent_head"] != row["previous_head"]
+            or not isinstance(row["record"], str)
+        ):
+            raise ValueError("操作回执的父版本或标识与版本链不一致")
+        record = parse_json(row["record"])
+        if not isinstance(record, dict):
+            raise ValueError("操作回执对应的修订记录损坏")
+        try:
+            validated = Revision.model_validate(record)
+        except Exception:
+            raise ValueError("操作回执对应的修订记录损坏") from None
+        record = validated.model_dump(mode="json", exclude_none=True)
+        payload = _strict_parse_object(row["receipt"])
+        expected = _expected_receipt(
+            project_id=row["project_id"],
+            revision=row["revision"],
+            head=row["head"],
+            previous_head=row["previous_head"],
+            review_id=row["review_id"],
+            record=record,
+        )
+        if expected is None or any(payload.get(key) != value for key, value in expected.items()):
+            raise ValueError("操作回执内容与版本链不一致")
 
 
 class WorkspaceStore:
@@ -750,6 +1016,166 @@ class WorkspaceStore:
         with self._connection() as db, _read(db):
             return _load_book(db, book_id)
 
+    def linked_book(self, project_id: str, book_id: str) -> LinkedBook:
+        if not _is_hex(project_id, 32) or not _is_hex(book_id, 64):
+            raise ValueError("项目 ID 或导演本 ID 无效")
+        with self._connection() as db, _read(db):
+            instance_id = _workspace_instance(db)
+            row = db.execute(
+                """SELECT b.input_id AS book_input, p.input_id AS project_input
+                    FROM director_books b JOIN projects p ON p.project_id = b.project_id
+                    WHERE b.book_id = ? AND b.project_id = ?""",
+                (book_id, project_id),
+            ).fetchone()
+            if row is None:
+                raise ValueError("该导演本未关联指定项目")
+            if row["book_input"] != row["project_input"]:
+                raise ValueError("导演本关联的输入版本与项目当前输入不同")
+            project = _load_project(db, project_id)
+            book = _load_book(db, book_id)
+            return LinkedBook(
+                instance_id=instance_id,
+                project_id=project.id,
+                input_id=row["book_input"],
+                book=book,
+            )
+
+    def find_operation(self, project_id: str, operation_id: str) -> OperationRecord | None:
+        if not _is_hex(project_id, 32):
+            raise ValueError("项目 ID 无效")
+        if not _operation_id_valid(operation_id):
+            raise ValueError("操作编号无效")
+        with self._connection() as db, _read(db):
+            instance_id = _workspace_instance(db)
+            return _load_operation(db, instance_id, project_id, operation_id)
+
+    def commit_revision(
+        self,
+        *,
+        instance_id: str,
+        project_id: str,
+        book_id: str,
+        input_id: str,
+        operation_id: str,
+        request_digest: str,
+        review_id: str,
+        expected_revision: int,
+        expected_head: str,
+        record: Revision,
+        receipt_json: str,
+    ) -> OperationCommit:
+        if not _is_hex(instance_id, 32) or not _is_hex(project_id, 32) or not _is_hex(book_id, 64):
+            raise ValueError("工作区、项目或导演本 ID 无效")
+        if (
+            not _is_hex(input_id, 64)
+            or not _is_hex(request_digest, 64)
+            or not _is_hex(review_id, 64)
+        ):
+            raise ValueError("输入、请求或预览摘要无效")
+        if (
+            not _is_hex(expected_head, 64)
+            or type(expected_revision) is not int
+            or expected_revision < 1
+        ):
+            raise ValueError("导演本父版本无效")
+        if not _operation_id_valid(operation_id):
+            raise ValueError("操作编号无效")
+        if not isinstance(record, Revision):
+            raise ValueError("需要导演修订记录")
+        valid_record = Revision.model_validate(record.model_dump(mode="python"))
+        if not isinstance(receipt_json, str):
+            raise ValueError("提交回执不是有效 JSON 对象")
+        receipt_payload = _strict_parse_object(receipt_json)
+        expected_receipt = _expected_receipt(
+            project_id=project_id,
+            revision=expected_revision + 1,
+            head=valid_record.head,
+            previous_head=expected_head,
+            review_id=review_id,
+            record=valid_record.model_dump(mode="json", exclude_none=True),
+        )
+        if expected_receipt is None or any(
+            receipt_payload.get(key) != value for key, value in expected_receipt.items()
+        ):
+            raise ValueError("提交回执与父版本、预览或修订链不一致")
+        with self._connection() as db, _write(db):
+            current_instance = _workspace_instance(db)
+            if current_instance != instance_id:
+                raise ValueError("工作区实例已改变，请重新预览")
+            existing = _load_operation(db, instance_id, project_id, operation_id)
+            if existing is not None:
+                if (
+                    existing.book_id == book_id
+                    and existing.request_digest == request_digest
+                    and existing.review_id == review_id
+                    and existing.previous_revision == expected_revision
+                    and existing.previous_head == expected_head
+                    and existing.revision == expected_revision + 1
+                    and existing.head == valid_record.head
+                ):
+                    try:
+                        replayed = _strict_parse_object(existing.receipt_json)
+                    except ValueError:
+                        raise ValueError("持久化回执内容损坏，请核验工作区") from None
+                    if any(replayed.get(key) != value for key, value in expected_receipt.items()):
+                        raise ValueError("持久化回执与修订链不一致，请核验工作区")
+                    return OperationCommit(existing.receipt_json, True)
+                raise ValueError("操作编号已用于另一请求")
+            row = db.execute(
+                """SELECT b.project_id, b.input_id, p.input_id AS current_input
+                    FROM director_books b JOIN projects p ON p.project_id = b.project_id
+                    WHERE b.book_id = ?""",
+                (book_id,),
+            ).fetchone()
+            if row is None or row["project_id"] != project_id:
+                raise ValueError("导演本未关联指定项目")
+            if row["input_id"] != input_id or row["current_input"] != input_id:
+                raise ValueError("项目输入已改变，请重新预览")
+            book = _load_book(db, book_id)
+            if book.revision != expected_revision or book.head != expected_head:
+                raise ValueError("导演本已改变，请重新预览")
+            revised = adopt_preview(book, valid_record, strict=True)
+            new_revision = revised.revision
+            new_head = revised.head
+            db.execute(
+                """INSERT INTO director_versions(book_id, revision, head, parent_head, record)
+                    VALUES(?, ?, ?, ?, ?)""",
+                (
+                    book_id,
+                    new_revision,
+                    new_head,
+                    expected_head,
+                    _dump_model(valid_record),
+                ),
+            )
+            updated = db.execute(
+                """UPDATE director_books SET revision = ?, head = ?
+                    WHERE book_id = ? AND revision = ? AND head = ?""",
+                (new_revision, new_head, book_id, expected_revision, expected_head),
+            )
+            if updated.rowcount != 1:
+                raise ValueError("导演本已被其他提交修改，请重新预览")
+            db.execute(
+                """INSERT INTO operation_receipts(instance_id, project_id, operation_id,
+                    book_id, request_digest, review_id, previous_revision, previous_head,
+                    revision, head, receipt)
+                    VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (
+                    instance_id,
+                    project_id,
+                    operation_id,
+                    book_id,
+                    request_digest,
+                    review_id,
+                    expected_revision,
+                    expected_head,
+                    new_revision,
+                    new_head,
+                    receipt_json,
+                ),
+            )
+            return OperationCommit(receipt_json, False)
+
     def verify(self) -> None:
         with self._connection() as db, _read(db):
             integrity = [tuple(row) for row in db.execute("PRAGMA integrity_check")]
@@ -757,30 +1183,8 @@ class WorkspaceStore:
                 raise ValueError("工作区数据库完整性检查未通过")
             if db.execute("PRAGMA foreign_key_check").fetchall():
                 raise ValueError("工作区数据库外键检查未通过")
-            projects = _load_projects(db)
-            active = _active_project(db)
-            if projects:
-                if active is None or active not in {p.id for p in projects}:
-                    raise ValueError("当前项目指向不存在")
-                ProjectLibrary.of(projects, active)
-            elif active is not None:
-                raise ValueError("空工作区仍有当前项目")
-            book_rows = db.execute(
-                "SELECT book_id, project_id, input_id FROM director_books ORDER BY book_id"
-            ).fetchall()
-            for book_row in book_rows:
-                book = _load_book(db, book_row["book_id"])
-                if book_row["project_id"] is None:
-                    if book_row["input_id"] is not None:
-                        raise ValueError("未关联导演本不应绑定项目输入")
-                    continue
-                row = db.execute(
-                    _PROJECT_SELECT + " WHERE i.input_id = ? AND p.project_id = ?",
-                    (book_row["input_id"], book_row["project_id"]),
-                ).fetchone()
-                if row is None:
-                    raise ValueError("导演本关联的项目或输入版本缺失")
-                _verify_book_for_project(book, _project_from_row(row))
+            _verify_core_data(db)
+            _verify_operations(db)
 
     def backup(self, destination: str | Path) -> Path:
         self.verify()
@@ -814,10 +1218,10 @@ class WorkspaceStore:
 
     @classmethod
     def restore(cls, backup: str | Path, destination: str | Path) -> Self:
-        source_store = cls(backup)
-        source_store.verify()
+        _runtime_check()
+        source_path = _existing_path(backup)
         requested = _validate_path_shape(Path(destination))
-        if requested == source_store.path:
+        if requested == source_path:
             raise ValueError("恢复目标不能是备份本身")
         target = _new_path(requested)
         descriptor, temporary_name = tempfile.mkstemp(
@@ -825,33 +1229,176 @@ class WorkspaceStore:
         )
         os.close(descriptor)
         temporary = Path(temporary_name)
+        source_db: sqlite3.Connection | None = None
         target_db: sqlite3.Connection | None = None
         try:
-            with source_store._connection() as source:
-                target_db = _open_raw(temporary, "rw")
-                source.backup(target_db, pages=64)
-                _configure_connection(target_db)
-                with _write(target_db):
-                    updated = target_db.execute(
-                        "UPDATE workspace SET instance_id = ? WHERE singleton = 1",
-                        (secrets.token_hex(16),),
+            source_db = _open_raw(source_path, "rw")
+            _configure_connection(source_db)
+            _validate_existing_journal(source_db)
+            source_version = _validate_schema_version(source_db)
+            with _read(source_db):
+                integrity = [tuple(row) for row in source_db.execute("PRAGMA integrity_check")]
+                if integrity != [("ok",)]:
+                    raise ValueError("备份数据库完整性检查未通过")
+                if source_db.execute("PRAGMA foreign_key_check").fetchall():
+                    raise ValueError("备份数据库外键检查未通过")
+                _verify_core_data(source_db)
+                if source_version >= 2:
+                    _verify_operations(source_db)
+            target_db = _open_raw(temporary, "rw")
+            source_db.backup(target_db, pages=64)
+            source_db.close()
+            source_db = None
+            _configure_connection(target_db)
+            with _write(target_db):
+                current = _validate_schema_version(target_db)
+                if current != source_version:
+                    raise ValueError("备份数据库结构在恢复时改变")
+                for migration in _MIGRATIONS:
+                    if migration.version <= current:
+                        continue
+                    for statement in migration.statements:
+                        target_db.execute(statement)
+                    target_db.execute(
+                        "INSERT INTO schema_migrations(version, checksum) VALUES(?, ?)",
+                        (migration.version, migration.checksum),
                     )
-                    if updated.rowcount != 1:
-                        raise ValueError("备份中缺少工作区身份")
-                mode = (target_db.execute("PRAGMA journal_mode=DELETE").fetchone() or (None,))[0]
-                if mode != "delete":
-                    raise ValueError("无法生成单文件一致的工作区快照")
-                target_db.close()
-                target_db = None
+                target_db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
+                updated = target_db.execute(
+                    "UPDATE workspace SET instance_id = ? WHERE singleton = 1",
+                    (secrets.token_hex(16),),
+                )
+                if updated.rowcount != 1:
+                    raise ValueError("备份中缺少工作区身份")
+            mode = (target_db.execute("PRAGMA journal_mode=DELETE").fetchone() or (None,))[0]
+            if mode != "delete":
+                raise ValueError("无法生成单文件一致的工作区快照")
+            target_db.close()
+            target_db = None
             restored = cls(temporary)
             restored.verify()
             _publish(temporary, target)
             return cls(target)
         except BaseException:
+            if source_db is not None:
+                source_db.close()
             if target_db is not None:
                 target_db.close()
             _cleanup(temporary)
             raise
+
+    @classmethod
+    def migrate(cls, path: str | Path, *, backup: str | Path | None = None) -> MigrationResult:
+        """Upgrade an older schema in place; make a verified snapshot first."""
+        _runtime_check()
+        source_path = _existing_path(path)
+        backup_target: Path | None = None
+        db: sqlite3.Connection | None = None
+        try:
+            db = _open_raw(source_path, "rw")
+            _configure_connection(db)
+            _validate_existing_journal(db)
+            version = _validate_schema_version(db)
+            if version == SCHEMA_VERSION:
+                return MigrationResult(version, version, None)
+            if backup is None:
+                backup_target = _new_path(
+                    source_path.with_name(f"{source_path.name}.v{version}.backup.sqlite")
+                )
+            else:
+                requested = _validate_path_shape(Path(backup))
+                if requested == source_path:
+                    raise ValueError("迁移备份不能覆盖当前工作区数据库")
+                backup_target = _new_path(requested)
+            # Hold the single writer slot across snapshot and DDL. The snapshot itself is
+            # taken through a second reader so it never waits on the write transaction.
+            with _write(db):
+                current = _validate_schema_version(db)
+                if current != version:
+                    raise ValueError("工作区数据库已改变，请重新迁移")
+                integrity = [tuple(row) for row in db.execute("PRAGMA integrity_check")]
+                if integrity != [("ok",)]:
+                    raise ValueError("工作区数据库完整性检查未通过")
+                if db.execute("PRAGMA foreign_key_check").fetchall():
+                    raise ValueError("工作区数据库外键检查未通过")
+                _verify_core_data(db)
+                if version >= 2:
+                    _verify_operations(db)
+                _snapshot_from_path(source_path, backup_target)
+                _verify_snapshot(backup_target, version)
+                for migration in _MIGRATIONS:
+                    if migration.version <= version:
+                        continue
+                    for statement in migration.statements:
+                        db.execute(statement)
+                    db.execute(
+                        "INSERT INTO schema_migrations(version, checksum) VALUES(?, ?)",
+                        (migration.version, migration.checksum),
+                    )
+                db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
+            db.close()
+            db = None
+            migrated = cls(source_path)
+            migrated.verify()
+            return MigrationResult(version, SCHEMA_VERSION, backup_target)
+        except sqlite3.Error as exc:
+            raise ValueError(_database_error(exc)) from None
+        finally:
+            if db is not None:
+                db.close()
+
+
+def _snapshot_database(source: sqlite3.Connection, target: Path) -> None:
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=".jiang-workspace-", suffix=".tmp", dir=target.parent
+    )
+    os.close(descriptor)
+    temporary = Path(temporary_name)
+    target_db: sqlite3.Connection | None = None
+    try:
+        target_db = _open_raw(temporary, "rw")
+        source.backup(target_db, pages=64)
+        mode = (target_db.execute("PRAGMA journal_mode=DELETE").fetchone() or (None,))[0]
+        if mode != "delete":
+            raise ValueError("无法生成单文件一致的数据库快照")
+        target_db.close()
+        target_db = None
+        _publish(temporary, target)
+    except BaseException:
+        if target_db is not None:
+            target_db.close()
+        _cleanup(temporary)
+        raise
+
+
+def _snapshot_from_path(source_path: Path, target: Path) -> None:
+    source = _open_raw(source_path, "rw")
+    try:
+        _configure_connection(source)
+        _snapshot_database(source, target)
+    finally:
+        source.close()
+
+
+def _verify_snapshot(target: Path, expected_version: int) -> None:
+    """A migration backup must be valid and still at the source schema before changing it."""
+    db = _open_raw(target, "rw")
+    try:
+        _configure_connection(db)
+        actual = _validate_schema_version(db)
+        if actual != expected_version:
+            raise ValueError("迁移前备份的结构版本与源工作区不一致")
+        with _read(db):
+            integrity = [tuple(row) for row in db.execute("PRAGMA integrity_check")]
+            if integrity != [("ok",)]:
+                raise ValueError("迁移前备份完整性检查未通过")
+            if db.execute("PRAGMA foreign_key_check").fetchall():
+                raise ValueError("迁移前备份外键检查未通过")
+            _verify_core_data(db)
+            if actual >= 2:
+                _verify_operations(db)
+    finally:
+        db.close()
 
 
 class _Connection:

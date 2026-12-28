@@ -267,4 +267,4 @@ __all__ = [
     "sound_trace",
 ]
 # Package features can evolve without invalidating identity reviews or storyboard caches.
-__version__ = "0.6.1"
+__version__ = "0.6.2"

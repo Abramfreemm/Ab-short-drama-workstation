@@ -9,6 +9,10 @@
 3. 每个子系统达到验收条件后再迁移下一个，不提前声明完全兼容。
 4. 旧版 UI 与账号体系不进入 Python 核心；前端后续作为独立 TypeScript 适配器。
 
+## 第五部分 B.2：SQLite 提交与结构升级
+
+0.6.2 的 `workspace migrate` 保留旧结构快照，再在同一写锁和事务中把 v1 工作区升级到 v2；旧程序不会自动打开新结构。`workspace workbench` 在 SQLite 工作区复用原导演修订表、单镜、预览与回执契约；预览绑定工作区实例、项目、输入版本、导演本和规则版本，旧预览不能跨实例使用。恢复出的新实例不继承旧操作编号或审批；`workbench` 文件模式不变。详见 [SQLite 事务提交](SQLITE_WORKBENCH.md)。
+
 ## 第五部分 B.1：SQLite 工作区导入
 
 0.6.1 的 `workspace import` 只导入第一部分已支持的原生项目库或旧浏览器备份字段；不接管旧站数据库、生成缓存或媒体。导入后的项目不改写原 JSON。`workspace import-book` 接受 3F 导演本，可选关联完整项目 ID；关联时核对原稿、参数、来源映射并重放原稿。没有源码依据的导演本保留为未关联记录。`workspace export` / `export-book` 重建既有 1.0 JSON；数据库不提供自动回写、编辑或跨库同步。工作台项目代号也不是项目 ID。操作与恢复见[本地 SQLite 工作区](DATABASE.md)。
