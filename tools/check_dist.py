@@ -61,7 +61,17 @@ def main() -> None:
         )
         members = {n.removeprefix(stem + "/") for n in archive.getnames()}
         require(
-            {"LICENSE", "README.md", "docs/letter.svg", "tests/fixtures/grading.md"} <= members,
+            {
+                "LICENSE",
+                "README.md",
+                "docs/letter.svg",
+                "docs/ACTING.md",
+                "docs/SOUND.md",
+                "tests/fixtures/grading.md",
+                "tests/fixtures/acting.md",
+                "tests/fixtures/sound.md",
+            }
+            <= members,
             "Missing documentation or license",
         )
         require(

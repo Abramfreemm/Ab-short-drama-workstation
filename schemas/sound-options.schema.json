@@ -1,0 +1,162 @@
+{
+  "$defs": {
+    "SoundEdit": {
+      "additionalProperties": false,
+      "properties": {
+        "disable": {
+          "default": false,
+          "title": "Disable",
+          "type": "boolean"
+        },
+        "extra_ms": {
+          "anyOf": [
+            {
+              "maximum": 1200,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Extra Ms"
+        },
+        "frame_id": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Frame Id"
+        },
+        "no_stress": {
+          "default": false,
+          "title": "No Stress",
+          "type": "boolean"
+        },
+        "reason": {
+          "maxLength": 240,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Reason",
+          "type": "string"
+        },
+        "source_line": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Line"
+        },
+        "stress": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stress"
+        },
+        "tone": {
+          "anyOf": [
+            {
+              "enum": [
+                "neutral",
+                "restrained",
+                "angry",
+                "choked",
+                "quiet",
+                "tense",
+                "warm",
+                "question",
+                "firm"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tone"
+        }
+      },
+      "required": [
+        "reason"
+      ],
+      "title": "SoundEdit",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "edits": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/SoundEdit"
+      },
+      "maxItems": 512,
+      "title": "Edits",
+      "type": "array"
+    },
+    "enabled": {
+      "default": true,
+      "title": "Enabled",
+      "type": "boolean"
+    },
+    "expected_context": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Expected Context"
+    },
+    "kind": {
+      "const": "jiang-theatre-sound-options",
+      "default": "jiang-theatre-sound-options",
+      "title": "Kind",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "title": "SoundOptions",
+  "type": "object"
+}

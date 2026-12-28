@@ -56,6 +56,8 @@ from jiang_theatre.security import (
     write_json_atomic,
     write_text_atomic,
 )
+from jiang_theatre.soundscape import SoundOptions, SoundPlan
+from jiang_theatre.soundscape_cli import add_sound_commands
 from jiang_theatre.storage import ProjectLibrary, ProjectStore
 from jiang_theatre.storyboard import generate_storyboard
 from jiang_theatre.timing import TimingPlan
@@ -378,6 +380,8 @@ def _schemas(args: argparse.Namespace) -> int:
         "grade-options": GradeOptions,
         "acting-plan": ActingPlan,
         "acting-options": ActingOptions,
+        "sound-plan": SoundPlan,
+        "sound-options": SoundOptions,
     }
     for name, model in models.items():
         destination = output / f"{name}.schema.json"
@@ -537,6 +541,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     add_acting_commands(
         subparsers.add_parser("acting", help="第四部分 C：出镜角色、表演提示与接戏"), _script_input
+    )
+    add_sound_commands(
+        subparsers.add_parser("sound", help="第四部分 D：对白、声源与停顿安排"), _script_input
     )
     assets = subparsers.add_parser("assets", help="离线提取人物、场景和道具依据")
     continuity = subparsers.add_parser("continuity", help="核对跨集身份、场景版本和连续性")

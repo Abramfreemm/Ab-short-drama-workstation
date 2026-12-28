@@ -92,4 +92,4 @@ assert acting_group_payload(plan, 1)["kind"] == "jiang-theatre-acting-group"
 
 [原词归属测试](../tests/test_acting_evidence.py) · [景别和强度测试](../tests/test_acting_directions.py) · [跨版本与保护测试](../tests/test_acting_plan.py) · [命令行测试](../tests/test_acting_cli.py)
 
-下一阶段 [4D](ROADMAP.md) 处理对白和声音导演；4C 只记录原声道与表演依据，不修改声音或时长。
+[4D 对白与声音导演](SOUND.md) 可沿用表演计划；4C 只记录原声道与表演依据，不修改声音或时长。

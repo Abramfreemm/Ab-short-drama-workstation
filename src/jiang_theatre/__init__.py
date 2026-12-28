@@ -109,6 +109,16 @@ from jiang_theatre.production import (
     production_layout_svg,
     production_markdown,
 )
+from jiang_theatre.soundscape import (
+    SoundEdit,
+    SoundOptions,
+    SoundPlan,
+    build_sound_plan,
+    sound_diff_markdown,
+    sound_group_payload,
+    sound_markdown,
+    sound_trace,
+)
 from jiang_theatre.storyboard import generate_storyboard
 from jiang_theatre.timing import (
     EpisodeTarget,
@@ -223,6 +233,14 @@ __all__ = [
     "acting_diff_markdown",
     "acting_trace",
     "acting_group_payload",
+    "SoundEdit",
+    "SoundOptions",
+    "SoundPlan",
+    "build_sound_plan",
+    "sound_markdown",
+    "sound_diff_markdown",
+    "sound_group_payload",
+    "sound_trace",
 ]
 # Package features can evolve without invalidating identity reviews or storyboard caches.
-__version__ = "0.5.2"
+__version__ = "0.5.3"

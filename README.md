@@ -6,7 +6,7 @@
 
 A local-first Python engine for short drama pre-production. Trace shots back to the script, review changes, and export production plans without sending your screenplay to a model.
 
-**当前版本 0.5.2** 新增[人物表演与微表情](docs/ACTING.md)。目前交付 Python API 和 `jiang` 命令行，不是 Windows 桌面安装程序。独立工作台、内置 Agent 面板、外部 MCP 工具与可选 DSH 插件是[后续架构](docs/WORKSTATION.md)，尚未上线。已有终端权限的 Agent 可以像开发者一样调用 CLI，这不等于原生适配。
+**当前版本 0.5.3** 新增[对白与声音导演](docs/SOUND.md)。目前交付 Python API 和 `jiang` 命令行，不是 Windows 桌面安装程序。独立工作台、内置 Agent 面板、外部 MCP 工具与可选 DSH 插件是[后续架构](docs/WORKSTATION.md)，尚未上线。已有终端权限的 Agent 可以像开发者一样调用 CLI，这不等于原生适配。
 
 ## 快速开始
 
@@ -46,6 +46,18 @@ jiang acting trace output/acting.json --shot 7
 
 [查看逐片表演、人工调节与黑场反例](docs/ACTING.md)。已有 4B 影调计划时，使用 `acting plan --parent` 沿用实际版本。
 
+## 听者入画时，谁在说话？
+
+沿用上面的表演计划，检查 C7 的说话人、停顿和接句位置。声音单是文字安排，不生成音频。
+
+```bash
+jiang sound plan --parent output/acting.json --source tests/fixtures/acting.md --strict -o output/sound.json
+jiang sound report output/sound.json -o output/sound.md
+jiang sound trace output/sound.json --shot 7
+```
+
+[用《站台最后一班车》练习延长停顿和指定重音](docs/SOUND.md)。
+
 ## 从剧本到交接
 
 | 想做什么 | 入口 |
@@ -58,6 +70,7 @@ jiang acting trace output/acting.json --shot 7
 | 局部改镜、锁定、核对影响、恢复 | [导演本](docs/DIRECTOR.md) |
 | 按有效机位计算光向，预演反差与冷暖 | [环境照明](docs/ILLUMINATION.md) · [动态影调](docs/GRADING.md) |
 | 逐人核对原文动作、听者反应与表演接续 | [表演与微表情](docs/ACTING.md) |
+| 核对对白声源、标点停顿、重音和现场声 | [对白与声音导演](docs/SOUND.md) |
 
 `--strict` 检查相应计划的逻辑阻断，并不证明图片和声音已就绪。程序不会自动上传剧本、提交付费任务或渲染成片。规则建议不替代导演判断，扫描件 OCR 不在本版范围内。
 

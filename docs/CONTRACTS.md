@@ -22,6 +22,10 @@
 2. **跨字段检查**：例如 `end - start == duration`。
 3. **跨对象检查**：例如分段中的所有镜头必须覆盖该段源行；安全边界拒绝敏感字段与未知字段。
 
+## 0.5.3 对白与声音
+
+[SoundPlan 1.0](../schemas/sound-plan.schema.json) 嵌入 `acting`、原稿声源标记 `marks`、[SoundOptions 1.0](../schemas/sound-options.schema.json) 和 `track`。`channel`、`speaker`、`speaker_id`、`audio_number` 沿用有效生产片；`route` 是声源细类。`window` 用整数毫秒记录起手、标点、净发声、行尾和其他时间，合计必须等于片长。`continued_from` 只指同一对白行紧邻的前片，不指前一个画面人物。局部调节绑定 `input_digest`（表演版本和所用原稿标记），重音使用整行正文字符区间。`jiang-theatre-sound-trace`、`jiang-theatre-sound-group` 是交接视图，不能回读替代计划。见[声音说明](SOUND.md)。
+
 ## 0.5.2 人物表演
 
 [ActingPlan 1.0](../schemas/acting-plan.schema.json) 包含 `grade`、[ActingOptions](../schemas/acting-options.schema.json)、`track` 和上下文摘要。每个 F 保留实际 `speaker/channel`，独立保存 `actors`。`cue_numbers` 和 `event_numbers` 分别从 1 起指向同一片的表演原词和有效调度事件；`continued_from` 引用同一原行该角色之前的片号，不是图号。`manual` 只表示已采用的设置，未通过的请求保留在 `track.issues`。人名使用规范名，声音仍使用原稿署名。修改表必须绑定 `grade.context_digest`。完整重放校验图位、角色、动作、原词、约束和时钟；`jiang-theatre-acting-trace` 与 `jiang-theatre-acting-group` 是只读交接视图。见[表演说明](ACTING.md)。

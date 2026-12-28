@@ -27,8 +27,7 @@ from jiang_theatre.timing.report import seconds
 from jiang_theatre.timing_cli import ScriptReader
 
 
-def _parent(path: Path) -> GradePlan:
-    data = read_json_object(path)
+def grade_input(data: dict[str, object]) -> GradePlan:
     if data.get("kind") == "jiang-theatre-grade-plan":
         return GradePlan.model_validate(data)
     return build_grade_plan(lighting_input(data))
@@ -49,7 +48,7 @@ def _make(args: argparse.Namespace, reader: ScriptReader) -> int:
     if args.parent:
         if args.pack or args.id is not None:
             raise ValueError("不能给既有父版本另换资产包或项目")
-        grade = _parent(args.parent)
+        grade = grade_input(read_json_object(args.parent))
     else:
         text, mapping, engine = reader(args)
         pack = AssetPack.model_validate(read_json_object(args.pack)) if args.pack else None
@@ -107,7 +106,7 @@ def _read(args: argparse.Namespace) -> int:
     action = args.action
     if action == "check":
         if args.parent:
-            p.verify_grade(_parent(args.parent))
+            p.verify_grade(grade_input(read_json_object(args.parent)))
         if args.source:
             doc = read_document(args.source, encoding=args.encoding)
             p.grade.lighting.book.base.verify_source(doc.text, source_map=doc.mapping)
