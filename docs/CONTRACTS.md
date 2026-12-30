@@ -38,6 +38,10 @@
 
 `/v1` 请求/响应复用既有 `ShotView`、`DirectorSheet`、`ChangePreview`、`CommitReceipt` 与任务账本字段，不新设领域 JSON Schema。HTTP 层只增加路径、状态码和统一错误对象；令牌与来源校验属于本地 API 适配器，API 不接受工作区路径、SQL、媒体根或模型批准。见[本地回环 API](LOCAL_API.md)。
 
+## 0.8.0 只读 MCP 工具（不新增公开 JSON 契约）
+
+`jiang mcp serve` 的 MCP `tools/list` 输入 Schema 从现有 `DirectorSheet` 等 Pydantic 模型生成，工具结果复用 `ShotView` 与 `ChangePreview` 的 1.0 字段；不新增项目/导演本导出格式。MCP 服务器只读映射四个工具，不暴露 apply、SQL、文件或 shell。协议版本、标准输入输出与工具调用信封属于 MCP 适配器，不属于领域 JSON 契约。见[只读 MCP 工具](MCP.md)。
+
 ## 0.6.1 本地工作区（不新增公开 JSON 契约）
 
 [SQLite 工作区](DATABASE.md)有独立的数据库结构版本（当前 `PRAGMA user_version = 3` 和应用标识 `JTDB`），不是新的 JSON 导出格式。项目输入与导演本仍分别使用原 [项目库](MIGRATION.md) 与 [导演本](../schemas/director-book.schema.json) 1.0 契约；导出时从数据库重新构造对象并完整校验。数据库迁移摘要与业务历史摘要是不同概念，不能用 Schema 校验代替版本重放。

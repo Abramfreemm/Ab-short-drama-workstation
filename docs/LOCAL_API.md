@@ -87,4 +87,4 @@ Invoke-RestMethod -Uri "$base/v1/projects/$projectId/books/$bookId/shots/6" -Hea
 
 验收测试见 [test_local_api.py](../tests/test_local_api.py)，覆盖：有效/缺失/错误令牌、错误 Host/Origin、`Sec-Fetch-Site`、路径穿越、只读查询无写入、剧本不泄露、预览与过期版本 `409`、未配置确认回调的 `apply` 被拒、受信回调下提交与幂等重放、任务创建/取消/重试/结果读取、执行令牌不泄露、错误请求体和部署参数校验。
 
-仍未实现：5D 外部 MCP、5E Agent Bridge、5F 桌面/独立工作台、5G 内置 Agent 面板、5H 外部生成适配、5I 制作文档、5J 桌面发行，以及 4F 导演方案整合。5C 没有引入网络服务以外的模型、上传、媒体复制或付费能力。
+0.8.0 的[只读 MCP 工具](MCP.md)另行通过 stdio 暴露项目、导演本、单镜和影响预览；它不增加 HTTP 写接口。未实现：5E Agent Bridge、5F 桌面/独立工作台、5G 内置 Agent 面板、5H 外部生成适配、5I 制作文档、5J 桌面发行，以及 4F 导演方案整合。5C 没有引入网络服务以外的模型、上传、媒体复制或付费能力。

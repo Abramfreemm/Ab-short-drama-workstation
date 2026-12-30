@@ -6,6 +6,12 @@
 
 后续里程碑和完成标准见[路线图](docs/ROADMAP.md)。
 
+## 0.8.0 · 2026-12-30 · 只读 MCP stdio 工具（5D）
+
+- [第五部分 D](docs/MCP.md)：新增 `jiang mcp serve <workspace.sqlite>` 和 `McpStdioServer`，用 JSON-RPC 2.0 在 stdio 上实现 MCP 初始化、工具发现和工具调用。固定一个显式工作区，不新增运行依赖。
+- 只开放 `list_projects`、`list_books`、`get_shot` 和 `preview_shot_change` 四个只读工具；所有输入都有声明 Schema，额外参数、无效 ID、错误类型和工具执行失败都会拒绝。没有 `apply`、文件、SQL、shell、任务执行或外部生成工具，模型不能通过参数绕过工作台确认。
+- 项目列表不返回剧本/备注；单镜与预览复用 5A/5B 规则，预览不写导演本。外部子进程客户端测试完成 initialize → initialized → tools/list → tools/call，并验证未知工具与越界参数被拒。5E Agent Bridge、5F 工作台、5H 外部生成与 4F 整合仍待开发。
+
 ## 0.7.0 · 2026-12-30 · 本地回环 HTTP API（5C）
 
 - [第五部分 C](docs/LOCAL_API.md)：新增 `jiang api serve` 和 `LocalApiServer`。服务固定一个显式 SQLite 工作区，只允许回环监听；所有 `/v1` 请求要求 `Authorization: Bearer <token>`，并校验 Host、Origin 和 `Sec-Fetch-Site`。不接受请求传入工作区路径、SQL、媒体根目录或模型批准。
