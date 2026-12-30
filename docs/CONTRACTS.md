@@ -34,6 +34,10 @@
 
 `workspace_tasks` 与 `task_attempts` 是应用内部任务账本，不是新的项目或媒体 JSON 导出格式。任务结果 JSON（`kind: jiang-theatre-media-check`）由应用输出并保存在尝试记录中；它复用 3E `MediaManifest` 与导演版本的既有契约，不包含媒体字节或本机绝对路径。数据库结构升至 v4；`verify` 核对任务输入摘要、尝试连续性、租约状态和结果摘要。见[SQLite 离线任务](OFFLINE_TASKS.md)。
 
+## 0.7.0 本地回环 API（不新增公开 JSON 契约）
+
+`/v1` 请求/响应复用既有 `ShotView`、`DirectorSheet`、`ChangePreview`、`CommitReceipt` 与任务账本字段，不新设领域 JSON Schema。HTTP 层只增加路径、状态码和统一错误对象；令牌与来源校验属于本地 API 适配器，API 不接受工作区路径、SQL、媒体根或模型批准。见[本地回环 API](LOCAL_API.md)。
+
 ## 0.6.1 本地工作区（不新增公开 JSON 契约）
 
 [SQLite 工作区](DATABASE.md)有独立的数据库结构版本（当前 `PRAGMA user_version = 3` 和应用标识 `JTDB`），不是新的 JSON 导出格式。项目输入与导演本仍分别使用原 [项目库](MIGRATION.md) 与 [导演本](../schemas/director-book.schema.json) 1.0 契约；导出时从数据库重新构造对象并完整校验。数据库迁移摘要与业务历史摘要是不同概念，不能用 Schema 校验代替版本重放。

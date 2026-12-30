@@ -35,6 +35,7 @@ from jiang_theatre.grading_cli import add_grade_commands
 from jiang_theatre.illumination import LightingPlan, LightOptions
 from jiang_theatre.illumination_cli import add_lighting_commands
 from jiang_theatre.importers import ENCODINGS, FORMATS, read_document
+from jiang_theatre.local_api import add_api_commands
 from jiang_theatre.models import (
     EngineOptions,
     ExportEnvelope,
@@ -527,6 +528,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_workspace_commands(
         subparsers.add_parser("workspace", help="第五部分 B：SQLite 工作区、无损导入与备份")
     )
+    add_api_commands(subparsers.add_parser("api", help="第五部分 C：本地回环 HTTP API"))
     add_timing_commands(
         subparsers.add_parser("timing", help="第三部分 B：语速、分段与逐镜排时"), _script_input
     )

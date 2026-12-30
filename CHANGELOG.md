@@ -6,6 +6,12 @@
 
 后续里程碑和完成标准见[路线图](docs/ROADMAP.md)。
 
+## 0.7.0 · 2026-12-30 · 本地回环 HTTP API（5C）
+
+- [第五部分 C](docs/LOCAL_API.md)：新增 `jiang api serve` 和 `LocalApiServer`。服务固定一个显式 SQLite 工作区，只允许回环监听；所有 `/v1` 请求要求 `Authorization: Bearer <token>`，并校验 Host、Origin 和 `Sec-Fetch-Site`。不接受请求传入工作区路径、SQL、媒体根目录或模型批准。
+- 开放工作区/项目/导演本摘要、单镜 `ShotView`、`DirectorSheet` 预览、只读任务账本与结果；`POST .../apply` 只在宿主注入受信确认回调时启用，复用 5B.2 条件提交与幂等回执。CLI `api serve` 未配置确认回调，因此该入口返回 403，避免绕过本机确认。
+- 未授权访问、错误 Host/Origin、路径穿越、跨目录查询、过期版本和越界写入均被拒绝；只读接口不产生数据库写入。不新增运行依赖或公开 JSON 契约；5A 文件模式和 5B 本地持久化保持兼容。5D MCP、5F 工作台、5H 外部生成与 4F 整合仍待开发。
+
 ## 0.6.4 · 2026-12-30 · SQLite 离线任务与媒体清单
 
 - [第五部分 B.4](docs/OFFLINE_TASKS.md)：SQLite 结构升至 v4，新增 `workspace_tasks` 与 `task_attempts` 任务账本。首个任务类型 `media-check` 在固定导演版本和现有 `MediaManifest` 上核对显式本地媒体根，输出缺件、摘要、清单需求与根目录诊断；任务不调用模型、网络、上传或付费服务，也不复制媒体。
