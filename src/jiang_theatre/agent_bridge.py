@@ -487,14 +487,14 @@ def bridge_status_for_missing_agent(provider: str) -> dict[str, Any]:
     }
 
 
-def _cli_command(args: Any) -> int:
+def _cli_command(args: argparse.Namespace) -> int:
     if args.action == "describe":
-        provider = args.provider
+        described_provider: str = args.provider
         print(
             json.dumps(
                 {
                     "configured": False,
-                    "provider": provider,
+                    "provider": described_provider,
                     "status": "not_configured",
                     "codex": bridge_status_for_missing_agent("codex"),
                     "workbuddy": bridge_status_for_missing_agent("workbuddy"),
@@ -504,8 +504,9 @@ def _cli_command(args: Any) -> int:
             )
         )
         return 0
-    provider = args.provider
-    command = list(args.command)
+    provider: str = args.provider
+    raw_command: list[str] = list(args.command)
+    command = raw_command
     if command and command[0] == "--":
         command = command[1:]
     executable = command[0] if command else ""
@@ -525,7 +526,8 @@ def _cli_command(args: Any) -> int:
         )
         return 0
     env: list[tuple[str, str]] = []
-    for item in args.env:
+    env_values: list[str] = list(args.env)
+    for item in env_values:
         if "=" not in item:
             raise ValueError("桥接环境变量必须是 KEY=VALUE")
         key, value = item.split("=", 1)
@@ -546,7 +548,8 @@ def _cli_command(args: Any) -> int:
             "calls": {},
         }
         if descriptor.ok:
-            for raw in args.call:
+            call_values: list[str] = list(args.call)
+            for raw in call_values:
                 tool_name, _, text = raw.partition("=")
                 try:
                     arguments = json.loads(text) if text else {}
