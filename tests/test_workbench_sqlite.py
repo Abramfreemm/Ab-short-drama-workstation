@@ -35,7 +35,19 @@ from jiang_theatre.workbench.sqlite import SqliteWorkbench
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
+def _downgrade_to_v3(db: sqlite3.Connection) -> None:
+    db.execute("DROP TRIGGER workspace_tasks_immutable_input")
+    db.execute("DROP TRIGGER workspace_tasks_immutable_delete")
+    db.execute("DROP TRIGGER task_attempts_immutable_terminal")
+    db.execute("DROP TRIGGER task_attempts_immutable_delete")
+    db.execute("DROP TABLE task_attempts")
+    db.execute("DROP TABLE workspace_tasks")
+    db.execute("DELETE FROM schema_migrations WHERE version = 4")
+    db.execute("PRAGMA user_version = 3")
+
+
 def _downgrade_to_v2(db: sqlite3.Connection) -> None:
+    _downgrade_to_v3(db)
     db.execute("DROP TABLE shot_projections")
     db.execute("DELETE FROM schema_migrations WHERE version = 3")
     db.execute("PRAGMA user_version = 2")
@@ -438,7 +450,7 @@ def test_workspace_migrates_v1_to_current_with_backup(
     with pytest.raises(ValueError, match="需要升级|workspace migrate"):
         WorkspaceStore(original.path)
     result = WorkspaceStore.migrate(original.path)
-    assert result.previous_version == 1 and result.current_version == 3
+    assert result.previous_version == 1 and result.current_version == 4
     assert result.backup is not None and result.backup.exists()
     migrated = WorkspaceStore(original.path)
     assert migrated.export_library() == sample_library
@@ -453,7 +465,7 @@ def test_workspace_migrates_v1_to_current_with_backup(
     restored.verify()
 
     again = WorkspaceStore.migrate(original.path)
-    assert again.previous_version == again.current_version == 3 and again.backup is None
+    assert again.previous_version == again.current_version == 4 and again.backup is None
 
 
 def test_failed_migration_leaves_version_and_data_unchanged(
@@ -684,12 +696,12 @@ def test_migration_default_backup_record_and_backup_verification(
     assert result.backup.name == "legacy.sqlite.v1.backup.sqlite"
     with closing(sqlite3.connect(result.backup, isolation_level=None)) as db:
         assert db.execute("PRAGMA user_version").fetchone() == (1,)
-    assert WorkspaceStore.migrate(result.backup).current_version == 3
+    assert WorkspaceStore.migrate(result.backup).current_version == 4
     opened = WorkspaceStore(result.backup)
     assert opened.export_library() == sample_library
-    assert result.current_version == 3
+    assert result.current_version == 4
     again = WorkspaceStore.migrate(original.path)
-    assert again.backup is None and again.previous_version == 3
+    assert again.backup is None and again.previous_version == 4
 
 
 def test_cli_migrate_reports_noop_and_upgrade(
@@ -697,7 +709,7 @@ def test_cli_migrate_reports_noop_and_upgrade(
 ) -> None:
     store, _, _, _ = setup
     assert main(["workspace", "migrate", str(store.path)]) == 0
-    assert "已是最新版本：3" in capsys.readouterr().out
+    assert "已是最新版本：4" in capsys.readouterr().out
 
 
 def test_stored_receipt_rejects_wrong_history_linkage(

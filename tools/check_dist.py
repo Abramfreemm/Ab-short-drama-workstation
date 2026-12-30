@@ -72,6 +72,7 @@ def main() -> None:
                 "docs/DATABASE.md",
                 "docs/SQLITE_WORKBENCH.md",
                 "docs/READ_VIEWS.md",
+                "docs/OFFLINE_TASKS.md",
                 "docs/style-palette.svg",
                 "tests/fixtures/visual.md",
                 "tests/fixtures/grading.md",

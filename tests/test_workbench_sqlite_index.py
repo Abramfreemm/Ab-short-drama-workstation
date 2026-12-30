@@ -58,7 +58,19 @@ def listener(book: DirectorBook) -> DirectorSheet:
     )
 
 
+def _downgrade_to_v3(db: sqlite3.Connection) -> None:
+    db.execute("DROP TRIGGER workspace_tasks_immutable_input")
+    db.execute("DROP TRIGGER workspace_tasks_immutable_delete")
+    db.execute("DROP TRIGGER task_attempts_immutable_terminal")
+    db.execute("DROP TRIGGER task_attempts_immutable_delete")
+    db.execute("DROP TABLE task_attempts")
+    db.execute("DROP TABLE workspace_tasks")
+    db.execute("DELETE FROM schema_migrations WHERE version = 4")
+    db.execute("PRAGMA user_version = 3")
+
+
 def _downgrade_to_v2(db: sqlite3.Connection) -> None:
+    _downgrade_to_v3(db)
     db.execute("DROP TABLE shot_projections")
     db.execute("DELETE FROM schema_migrations WHERE version = 3")
     db.execute("PRAGMA user_version = 2")
@@ -267,7 +279,7 @@ def test_v2_to_v3_migration_preserves_receipts_and_backup(
     with pytest.raises(ValueError, match="需要升级|workspace migrate"):
         WorkspaceStore(store.path)
     result = WorkspaceStore.migrate(store.path)
-    assert result.previous_version == 2 and result.current_version == 3
+    assert result.previous_version == 2 and result.current_version == 4
     assert result.backup is not None and result.backup.name.endswith(".v2.backup.sqlite")
     with closing(sqlite3.connect(result.backup, isolation_level=None)) as db:
         assert db.execute("PRAGMA user_version").fetchone() == (2,)
@@ -281,7 +293,7 @@ def test_v2_to_v3_migration_preserves_receipts_and_backup(
     assert w2.build_index().built is True
     migrated.verify()
     from_backup = WorkspaceStore.restore(result.backup, tmp_path / "from-v2.sqlite")
-    assert from_backup.info().schema_version == 3
+    assert from_backup.info().schema_version == 4
     assert from_backup.info().projection_count == 0
     assert from_backup.find_operation(project.id, "op-v2") is None
     from_backup.verify()
@@ -309,7 +321,7 @@ def test_failed_v2_to_v3_migration_keeps_old_schema_and_backup(
     with closing(sqlite3.connect(store.path, isolation_level=None)) as db:
         db.execute("DROP TABLE shot_projections")
     result = WorkspaceStore.migrate(store.path, backup=tmp_path / "after-repair.sqlite")
-    assert result.current_version == 3
+    assert result.current_version == 4
     assert store.find_operation(project.id, "op-v2") is not None
 
 
@@ -325,7 +337,12 @@ def test_cli_index_and_info(setup: tuple[Any, ...], capsys: pytest.CaptureFixtur
     assert __import__("json").loads(capsys.readouterr().out)["built"] is True
     assert main(["workspace", "info", str(store.path)]) == 0
     info = capsys.readouterr().out
-    assert "单镜投影：18" in info and "数据文件：" in info and "结构版本：3" in info
+    assert (
+        "单镜投影：18" in info
+        and "任务：0" in info
+        and "数据文件：" in info
+        and "结构版本：4" in info
+    )
     assert main(["workspace", "workbench", "index", "--clear", *base]) == 0
     assert __import__("json").loads(capsys.readouterr().out) == {"cleared": 18}
     assert main(["workspace", "workbench", "shot", "--shot", "6", *base]) == 0

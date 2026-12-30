@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from dataclasses import asdict
 from pathlib import Path
@@ -10,11 +11,12 @@ from pathlib import Path
 from jiang_theatre.director import DirectorBook, DirectorSheet
 from jiang_theatre.grading_cli import json_text
 from jiang_theatre.security import read_json_object, write_contract_atomic
-from jiang_theatre.storage import ProjectLibrary, WorkspaceStore
+from jiang_theatre.storage import ProjectLibrary, TaskAttempt, WorkspaceStore
 from jiang_theatre.storage.legacy import migrate_browser_backup
 from jiang_theatre.workbench import ChangePreview
 from jiang_theatre.workbench.report import review_markdown
 from jiang_theatre.workbench.sqlite import SqliteWorkbench
+from jiang_theatre.workbench.tasks import run_media_check_task
 from jiang_theatre.workbench_cli import confirm_review
 
 
@@ -61,6 +63,7 @@ def _run(args: argparse.Namespace) -> int:
         print(f"日志模式：{info.journal_mode}")
         print(f"结构版本：{info.schema_version}")
         print(f"单镜投影：{info.projection_count}")
+        print(f"任务：{info.task_count}")
         print(f"数据文件：{info.file_bytes} 字节")
     elif args.action == "import":
         _import_projects(store, args.source)
@@ -153,6 +156,56 @@ def _workbench(args: argparse.Namespace) -> int:
     return 0
 
 
+def _attempt_view(attempt: TaskAttempt) -> dict[str, object]:
+    data = asdict(attempt)
+    data.pop("worker_token", None)
+    return data
+
+
+def _task(args: argparse.Namespace) -> int:
+    store = WorkspaceStore(args.database)
+    action = args.task_action
+    if action == "create":
+        task = store.create_task(args.project_id, args.book_id, task_type=args.task_type)
+        print(json_text(asdict(task)), end="")
+        return 0
+    if action == "list":
+        tasks = store.tasks(project_id=args.project_id, status=args.status)
+        print(json_text({"tasks": [asdict(task) for task in tasks]}), end="")
+        return 0
+    if action == "show":
+        task = store.task(args.task_id)
+        attempts = store.task_attempts(args.task_id)
+        print(
+            json_text({"task": asdict(task), "attempts": [_attempt_view(a) for a in attempts]}),
+            end="",
+        )
+        return 0
+    if action == "result":
+        raw = store.task_result(args.task_id, args.attempt)
+        if raw is None:
+            print("未找到任务结果", file=sys.stderr)
+            return 2
+        print(json_text(json.loads(raw)), end="")
+        return 0
+    if action == "run":
+        task = run_media_check_task(store, args.task_id, args.media_root, lease_ms=args.lease_ms)
+        raw = store.task_result(args.task_id, task.attempt)
+        payload: dict[str, object] = {
+            "task": asdict(task),
+            "result": json.loads(raw) if raw is not None else None,
+        }
+        print(json_text(payload), end="")
+        return 0 if task.status == "succeeded" else 2
+    if action == "cancel":
+        print(json_text(asdict(store.cancel_task(args.task_id))), end="")
+        return 0
+    if action == "retry":
+        print(json_text(asdict(store.retry_task(args.task_id))), end="")
+        return 0
+    raise ValueError("未知任务操作")
+
+
 def add_workspace_commands(parser: argparse.ArgumentParser) -> None:
     cmds = parser.add_subparsers(dest="action", required=True)
     create = cmds.add_parser("create", help="新建一个空的 SQLite 工作区，拒绝覆盖已有文件")
@@ -229,6 +282,35 @@ def add_workspace_commands(parser: argparse.ArgumentParser) -> None:
         sub.add_argument("--book-id", required=True, help="完整导演本 ID")
         sub.add_argument("database", type=Path)
         sub.set_defaults(handler=_workbench)
+
+    task = cmds.add_parser("task", help="离线任务：媒体清单校验、租约、取消、重试与结果")
+    tcmd = task.add_subparsers(dest="task_action", required=True)
+    tcreate = tcmd.add_parser("create", help="为已关联导演本创建一个排队任务")
+    tcreate.add_argument("--project-id", required=True, help="完整项目 ID")
+    tcreate.add_argument("--book-id", required=True, help="完整导演本 ID")
+    tcreate.add_argument("--type", dest="task_type", choices=["media-check"], default="media-check")
+    tlist = tcmd.add_parser("list", help="列出任务")
+    tlist.add_argument("--project-id", help="只看该项目的任务")
+    tlist.add_argument(
+        "--status",
+        choices=["queued", "running", "succeeded", "failed", "cancelled"],
+    )
+    tshow = tcmd.add_parser("show", help="查看一个任务和它的尝试记录")
+    tshow.add_argument("--task-id", required=True)
+    trun = tcmd.add_parser("run", help="领取并执行一个媒体清单校验任务")
+    trun.add_argument("--task-id", required=True)
+    trun.add_argument("--media-root", type=Path, required=True, help="显式本地媒体根目录")
+    trun.add_argument("--lease-ms", type=int, default=60000, help="执行租约毫秒数")
+    tresult = tcmd.add_parser("result", help="输出任务最近一次或指定尝试的结果")
+    tresult.add_argument("--task-id", required=True)
+    tresult.add_argument("--attempt", type=int)
+    tcancel = tcmd.add_parser("cancel", help="取消排队或运行中的任务")
+    tcancel.add_argument("--task-id", required=True)
+    tretry = tcmd.add_parser("retry", help="把失败或已取消的任务重新排队，保留旧尝试结果")
+    tretry.add_argument("--task-id", required=True)
+    for sub in (tcreate, tlist, tshow, trun, tresult, tcancel, tretry):
+        sub.add_argument("database", type=Path)
+        sub.set_defaults(handler=_task)
 
     for sub in (
         create,

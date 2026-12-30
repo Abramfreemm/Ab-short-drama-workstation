@@ -1,14 +1,14 @@
 # 第五部分 B.2 · SQLite 事务提交与幂等回执
 
-**匠之剧场 0.6.3**　[快速安装](../README.md#快速开始) · [5B.1 工作区与迁移](DATABASE.md) · [SQLite 单镜投影](READ_VIEWS.md) · [持久化设计](PERSISTENCE.md) · [5A 统一业务服务](SERVICE.md) · [安全约定](../SECURITY.md)
+**匠之剧场 0.6.4**　[快速安装](../README.md#快速开始) · [5B.1 工作区与迁移](DATABASE.md) · [SQLite 单镜投影](READ_VIEWS.md) · [SQLite 离线任务](OFFLINE_TASKS.md) · [持久化设计](PERSISTENCE.md) · [5A 统一业务服务](SERVICE.md) · [安全约定](../SECURITY.md)
 
-0.6.2 在 5B.1 的本地工作区之上交付 **5B.2：SQLite 持久化业务服务**；0.6.3 增加了可重建的 [`shot_projections` 单镜投影](READ_VIEWS.md)。同一份[单镜视图、预览与回执规则](SERVICE.md)仍有两个存储实现：**5A 文件模式仍然可用且行为不变**；`SqliteWorkbench` 把预览、确认后的条件追加修订和回执放进一个 SQLite 事务。
+0.6.2 在 5B.1 的本地工作区之上交付 **5B.2：SQLite 持久化业务服务**；0.6.3 增加了可重建的 [`shot_projections` 单镜投影](READ_VIEWS.md)，0.6.4 增加了离线任务账本。同一份[单镜视图、预览与回执规则](SERVICE.md)仍有两个存储实现：**5A 文件模式仍然可用且行为不变**；`SqliteWorkbench` 把预览、确认后的条件追加修订和回执放进一个 SQLite 事务。
 
-**这仍不是 Web、Agent、媒体或付费生成接口。** 没有新增公开 JSON 契约，也没有改变原 `workbench` 命令。4F 导演方案整合与 5B.4 的任务、媒体仍待开发。
+**这仍不是 Web、Agent、媒体或付费生成接口。** 没有新增公开 JSON 契约，也没有改变原 `workbench` 命令。4F 导演方案整合与后续 5C–K 仍待开发。
 
 ## 1. 升级 0.6.1 的工作区
 
-0.6.1 创建的数据库结构版本是 1；0.6.2 升至版本 2，加入 `operation_receipts`；0.6.3 升至版本 3，加入派生的 `shot_projections`。**旧版本程序不会静默改写你的数据库**：直接用当前程序打开旧库会提示先迁移，或改用 `restore` 恢复为新库。
+0.6.1 创建的数据库结构版本是 1；0.6.2 升至版本 2，加入 `operation_receipts`；0.6.3 升至版本 3，加入派生的 `shot_projections`；0.6.4 升至版本 4，加入 `workspace_tasks` 与 `task_attempts`。**旧版本程序不会静默改写你的数据库**：直接用当前程序打开旧库会提示先迁移，或改用 `restore` 恢复为新库。
 
 ```bash
 jiang workspace migrate output/studio/workspace.sqlite

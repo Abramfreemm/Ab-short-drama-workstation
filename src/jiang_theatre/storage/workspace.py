@@ -17,6 +17,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
+from time import time_ns
 from typing import Any, Literal, Self
 
 from jiang_theatre.director import DirectorBook, Revision, adopt_preview
@@ -31,11 +32,16 @@ from jiang_theatre.security import (
 from jiang_theatre.storage.models import Project, ProjectLibrary
 
 APPLICATION_ID = int.from_bytes(b"JTDB", "big")
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 JournalMode = Literal["auto", "wal", "delete"]
 _MIN_SQLITE = (3, 37, 0)
 _WAL_SQLITE = (3, 51, 3)
 _BUSY_MS = 3000
+
+
+def _now_ms() -> int:
+    return time_ns() // 1_000_000
+
 
 _MIGRATION_1 = (
     """CREATE TABLE schema_migrations (
@@ -162,6 +168,80 @@ _MIGRATION_3 = (
     ) STRICT""",
 )
 
+_MIGRATION_4 = (
+    """CREATE TABLE workspace_tasks (
+        task_id TEXT PRIMARY KEY CHECK(length(task_id) = 32
+            AND task_id NOT GLOB '*[^0-9a-f]*'),
+        project_id TEXT NOT NULL REFERENCES projects(project_id),
+        book_id TEXT NOT NULL REFERENCES director_books(book_id),
+        revision INTEGER NOT NULL CHECK(revision >= 1),
+        head TEXT NOT NULL CHECK(length(head) = 64 AND head NOT GLOB '*[^0-9a-f]*'),
+        task_type TEXT NOT NULL CHECK(task_type IN ('media-check')),
+        input_digest TEXT NOT NULL CHECK(length(input_digest) = 64
+            AND input_digest NOT GLOB '*[^0-9a-f]*'),
+        status TEXT NOT NULL CHECK(status IN
+            ('queued', 'running', 'succeeded', 'failed', 'cancelled')),
+        attempt INTEGER NOT NULL CHECK(attempt >= 0),
+        lease_owner TEXT CHECK(lease_owner IS NULL OR (length(lease_owner) = 32
+            AND lease_owner NOT GLOB '*[^0-9a-f]*')),
+        lease_until_ms INTEGER,
+        created_ms INTEGER NOT NULL CHECK(created_ms >= 0),
+        updated_ms INTEGER NOT NULL CHECK(updated_ms >= 0),
+        CHECK((status = 'running' AND lease_owner IS NOT NULL AND lease_until_ms IS NOT NULL)
+            OR (status != 'running' AND lease_owner IS NULL AND lease_until_ms IS NULL)),
+        FOREIGN KEY(book_id, revision, head)
+            REFERENCES director_versions(book_id, revision, head)
+    ) STRICT""",
+    """CREATE TABLE task_attempts (
+        task_id TEXT NOT NULL REFERENCES workspace_tasks(task_id),
+        attempt INTEGER NOT NULL CHECK(attempt >= 1),
+        worker_token TEXT NOT NULL CHECK(length(worker_token) = 32
+            AND worker_token NOT GLOB '*[^0-9a-f]*'),
+        status TEXT NOT NULL CHECK(status IN
+            ('running', 'succeeded', 'failed', 'cancelled')),
+        started_ms INTEGER NOT NULL CHECK(started_ms >= 0),
+        finished_ms INTEGER CHECK(finished_ms IS NULL OR finished_ms >= started_ms),
+        result_json TEXT,
+        result_digest TEXT CHECK(result_digest IS NULL OR (length(result_digest) = 64
+            AND result_digest NOT GLOB '*[^0-9a-f]*')),
+        error TEXT,
+        PRIMARY KEY(task_id, attempt),
+        CHECK((status = 'running' AND finished_ms IS NULL AND result_json IS NULL
+                AND result_digest IS NULL)
+            OR (status != 'running' AND finished_ms IS NOT NULL))
+    ) STRICT""",
+    """CREATE TRIGGER workspace_tasks_immutable_input
+        BEFORE UPDATE ON workspace_tasks
+        WHEN OLD.task_id IS NOT NEW.task_id
+            OR OLD.project_id IS NOT NEW.project_id
+            OR OLD.book_id IS NOT NEW.book_id
+            OR OLD.revision IS NOT NEW.revision
+            OR OLD.head IS NOT NEW.head
+            OR OLD.task_type IS NOT NEW.task_type
+            OR OLD.input_digest IS NOT NEW.input_digest
+            OR OLD.created_ms IS NOT NEW.created_ms
+        BEGIN SELECT RAISE(ABORT, '任务输入不可改写'); END""",
+    """CREATE TRIGGER workspace_tasks_immutable_delete
+        BEFORE DELETE ON workspace_tasks
+        BEGIN SELECT RAISE(ABORT, '任务记录不可删除'); END""",
+    """CREATE TRIGGER task_attempts_immutable_terminal
+        BEFORE UPDATE ON task_attempts
+        WHEN OLD.status IN ('succeeded', 'failed', 'cancelled')
+            AND (NEW.task_id IS NOT OLD.task_id
+                OR NEW.attempt IS NOT OLD.attempt
+                OR NEW.worker_token IS NOT OLD.worker_token
+                OR NEW.status IS NOT OLD.status
+                OR NEW.started_ms IS NOT OLD.started_ms
+                OR NEW.finished_ms IS NOT OLD.finished_ms
+                OR NEW.result_json IS NOT OLD.result_json
+                OR NEW.result_digest IS NOT OLD.result_digest
+                OR NEW.error IS NOT OLD.error)
+        BEGIN SELECT RAISE(ABORT, '任务尝试结果不可改写'); END""",
+    """CREATE TRIGGER task_attempts_immutable_delete
+        BEFORE DELETE ON task_attempts
+        BEGIN SELECT RAISE(ABORT, '任务尝试记录不可删除'); END""",
+)
+
 _OPERATION_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 
 
@@ -179,6 +259,7 @@ _MIGRATIONS = (
     _Migration(1, _MIGRATION_1),
     _Migration(2, _MIGRATION_2),
     _Migration(3, _MIGRATION_3),
+    _Migration(4, _MIGRATION_4),
 )
 
 
@@ -191,6 +272,7 @@ class WorkspaceInfo:
     schema_version: int
     projection_count: int = 0
     file_bytes: int = 0
+    task_count: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -238,6 +320,46 @@ class ProjectionStatus:
     stale_shots: int
     min_shot_id: int | None = None
     max_shot_id: int | None = None
+
+
+TaskStatus = Literal["queued", "running", "succeeded", "failed", "cancelled"]
+
+
+@dataclass(frozen=True, slots=True)
+class TaskRecord:
+    task_id: str
+    project_id: str
+    book_id: str
+    revision: int
+    head: str
+    task_type: str
+    input_digest: str
+    status: TaskStatus
+    attempt: int
+    created_ms: int
+    updated_ms: int
+    lease_until_ms: int | None
+    result_digest: str | None
+    error: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class TaskClaim:
+    task: TaskRecord
+    worker_token: str
+
+
+@dataclass(frozen=True, slots=True)
+class TaskAttempt:
+    task_id: str
+    attempt: int
+    worker_token: str
+    status: Literal["running", "succeeded", "failed", "cancelled"]
+    started_ms: int
+    finished_ms: int | None
+    result_json: str | None
+    result_digest: str | None
+    error: str | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -884,6 +1006,137 @@ def _linked_pointer(db: sqlite3.Connection, project_id: str, book_id: str) -> sq
     return row
 
 
+def _task_input_digest(
+    task_type: str, project_id: str, book_id: str, revision: int, head: str
+) -> str:
+    return digest(
+        "workspace-task/1.0\n" + "\n".join((task_type, project_id, book_id, str(revision), head))
+    )
+
+
+def _load_task_row(db: sqlite3.Connection, task_id: str) -> sqlite3.Row | None:
+    row: sqlite3.Row | None = db.execute(
+        "SELECT * FROM workspace_tasks WHERE task_id = ?", (task_id,)
+    ).fetchone()
+    return row
+
+
+def _task_record(db: sqlite3.Connection, task_id: str) -> TaskRecord:
+    row = db.execute(
+        """SELECT t.*, a.result_digest AS latest_digest, a.error AS latest_error
+            FROM workspace_tasks t
+            LEFT JOIN task_attempts a ON a.task_id = t.task_id AND a.attempt = t.attempt
+            WHERE t.task_id = ?""",
+        (task_id,),
+    ).fetchone()
+    if row is None:
+        raise ValueError("任务不存在")
+    return TaskRecord(
+        task_id=row["task_id"],
+        project_id=row["project_id"],
+        book_id=row["book_id"],
+        revision=row["revision"],
+        head=row["head"],
+        task_type=row["task_type"],
+        input_digest=row["input_digest"],
+        status=row["status"],
+        attempt=row["attempt"],
+        created_ms=row["created_ms"],
+        updated_ms=row["updated_ms"],
+        lease_until_ms=row["lease_until_ms"],
+        result_digest=row["latest_digest"],
+        error=row["latest_error"],
+    )
+
+
+def _attempts(db: sqlite3.Connection, task_id: str) -> tuple[TaskAttempt, ...]:
+    rows = db.execute(
+        """SELECT task_id, attempt, worker_token, status, started_ms, finished_ms,
+            result_json, result_digest, error
+            FROM task_attempts WHERE task_id = ? ORDER BY attempt""",
+        (task_id,),
+    ).fetchall()
+    return tuple(
+        TaskAttempt(
+            task_id=row["task_id"],
+            attempt=row["attempt"],
+            worker_token=row["worker_token"],
+            status=row["status"],
+            started_ms=row["started_ms"],
+            finished_ms=row["finished_ms"],
+            result_json=row["result_json"],
+            result_digest=row["result_digest"],
+            error=row["error"],
+        )
+        for row in rows
+    )
+
+
+def _verify_tasks(db: sqlite3.Connection) -> None:
+    rows = db.execute(
+        """SELECT t.*, b.project_id AS book_project, v.head AS version_head,
+            a.result_json AS latest_result_json, a.result_digest AS latest_digest,
+            a.error AS latest_error, a.status AS latest_status,
+            a.finished_ms AS latest_finished
+            FROM workspace_tasks t
+            LEFT JOIN director_books b ON b.book_id = t.book_id
+            LEFT JOIN director_versions v ON v.book_id = t.book_id AND v.revision = t.revision
+            LEFT JOIN task_attempts a ON a.task_id = t.task_id AND a.attempt = t.attempt
+            ORDER BY t.task_id"""
+    ).fetchall()
+    for row in rows:
+        if row["book_project"] != row["project_id"] or row["version_head"] != row["head"]:
+            raise ValueError("任务与导演版本或项目关联不一致")
+        expected = _task_input_digest(
+            row["task_type"], row["project_id"], row["book_id"], row["revision"], row["head"]
+        )
+        if row["input_digest"] != expected:
+            raise ValueError("任务输入摘要与来源版本不一致")
+        if row["status"] == "running":
+            if row["lease_owner"] is None or row["lease_until_ms"] is None:
+                raise ValueError("运行中的任务缺少租约")
+        elif row["lease_owner"] is not None or row["lease_until_ms"] is not None:
+            raise ValueError("非运行任务不应持有租约")
+        if row["attempt"] < 0:
+            raise ValueError("任务尝试次数无效")
+        attempts = _attempts(db, row["task_id"])
+        if [attempt.attempt for attempt in attempts] != list(range(1, row["attempt"] + 1)):
+            raise ValueError("任务尝试记录不连续")
+        if row["status"] in ("running", "succeeded", "failed") and row["attempt"] == 0:
+            raise ValueError("任务状态缺少尝试记录")
+        for attempt in attempts:
+            if attempt.status == "running":
+                if row["status"] != "running" or attempt.attempt != row["attempt"]:
+                    raise ValueError("任务存在过期或多余的执行尝试")
+            elif attempt.finished_ms is None:
+                raise ValueError("已结束的任务尝试缺少完成时间")
+            if attempt.result_json is not None:
+                if not isinstance(attempt.result_json, str) or attempt.result_digest is None:
+                    raise ValueError("任务结果缺少摘要")
+                try:
+                    parsed = parse_json(attempt.result_json)
+                except ValueError:
+                    raise ValueError("任务结果不是有效 JSON") from None
+                if (
+                    not isinstance(parsed, dict)
+                    or digest(attempt.result_json) != attempt.result_digest
+                ):
+                    raise ValueError("任务结果与摘要不一致")
+            elif attempt.result_digest is not None:
+                raise ValueError("任务结果摘要缺少内容")
+        if row["status"] == "running":
+            if row["latest_status"] != "running":
+                raise ValueError("运行中的任务缺少当前尝试")
+        elif row["status"] == "succeeded":
+            if row["latest_status"] != "succeeded" or row["latest_result_json"] is None:
+                raise ValueError("成功任务缺少结果")
+        elif row["status"] == "failed":
+            if row["latest_status"] != "failed" or row["latest_error"] is None:
+                raise ValueError("失败任务缺少诊断")
+        elif row["status"] == "queued" and attempts and attempts[-1].status == "running":
+            raise ValueError("排队任务不应有运行中的尝试")
+
+
 class WorkspaceStore:
     """Open a validated local SQLite workspace by explicit path. No ambient state."""
 
@@ -935,12 +1188,14 @@ class WorkspaceStore:
                 project_count = db.execute("SELECT COUNT(*) FROM projects").fetchone()
                 book_count = db.execute("SELECT COUNT(*) FROM director_books").fetchone()
                 projection_count = db.execute("SELECT COUNT(*) FROM shot_projections").fetchone()
+                task_count = db.execute("SELECT COUNT(*) FROM workspace_tasks").fetchone()
             mode = (db.execute("PRAGMA journal_mode").fetchone() or (None,))[0]
         if (
             instance is None
             or project_count is None
             or book_count is None
             or projection_count is None
+            or task_count is None
         ):
             raise ValueError("工作区记录损坏")
         file_bytes = self.path.stat().st_size
@@ -955,6 +1210,7 @@ class WorkspaceStore:
             schema_version=SCHEMA_VERSION,
             projection_count=projection_count[0],
             file_bytes=file_bytes,
+            task_count=task_count[0],
         )
 
     def projects(self) -> tuple[Project, ...]:
@@ -1289,6 +1545,269 @@ class WorkspaceStore:
             ).rowcount
             return int(deleted)
 
+    def create_task(
+        self, project_id: str, book_id: str, *, task_type: str = "media-check"
+    ) -> TaskRecord:
+        if task_type != "media-check":
+            raise ValueError("不支持的任务类型")
+        linked = self.linked_book(project_id, book_id)
+        task_id = secrets.token_hex(16)
+        now = _now_ms()
+        input_digest = _task_input_digest(
+            task_type, project_id, book_id, linked.book.revision, linked.book.head
+        )
+        with self._connection() as db, _write(db):
+            pointer = _linked_pointer(db, project_id, book_id)
+            if pointer is None:
+                raise ValueError("该导演本未关联指定项目")
+            if pointer["book_input"] != pointer["project_input"]:
+                raise ValueError("导演本关联的输入版本与项目当前输入不同")
+            if pointer["revision"] != linked.book.revision or pointer["head"] != linked.book.head:
+                raise ValueError("导演本已改变，请重新创建任务")
+            db.execute(
+                """INSERT INTO workspace_tasks(task_id, project_id, book_id, revision,
+                    head, task_type, input_digest, status, attempt, created_ms, updated_ms)
+                    VALUES(?, ?, ?, ?, ?, ?, ?, 'queued', 0, ?, ?)""",
+                (
+                    task_id,
+                    project_id,
+                    book_id,
+                    linked.book.revision,
+                    linked.book.head,
+                    task_type,
+                    input_digest,
+                    now,
+                    now,
+                ),
+            )
+            return _task_record(db, task_id)
+
+    def task(self, task_id: str) -> TaskRecord:
+        if not _is_hex(task_id, 32):
+            raise ValueError("任务 ID 无效")
+        with self._connection() as db, _read(db):
+            return _task_record(db, task_id)
+
+    def tasks(
+        self, *, project_id: str | None = None, status: TaskStatus | None = None
+    ) -> tuple[TaskRecord, ...]:
+        if project_id is not None and not _is_hex(project_id, 32):
+            raise ValueError("项目 ID 无效")
+        allowed = ("queued", "running", "succeeded", "failed", "cancelled")
+        if status is not None and status not in allowed:
+            raise ValueError("任务状态无效")
+        if project_id is not None and status is not None:
+            query = (
+                "SELECT task_id FROM workspace_tasks WHERE project_id = ? AND status = ?"
+                " ORDER BY created_ms DESC, task_id"
+            )
+            values: tuple[object, ...] = (project_id, status)
+        elif project_id is not None:
+            query = (
+                "SELECT task_id FROM workspace_tasks WHERE project_id = ?"
+                " ORDER BY created_ms DESC, task_id"
+            )
+            values = (project_id,)
+        elif status is not None:
+            query = (
+                "SELECT task_id FROM workspace_tasks WHERE status = ?"
+                " ORDER BY created_ms DESC, task_id"
+            )
+            values = (status,)
+        else:
+            query = "SELECT task_id FROM workspace_tasks ORDER BY created_ms DESC, task_id"
+            values = ()
+        with self._connection() as db, _read(db):
+            rows = db.execute(query, values).fetchall()
+            return tuple(_task_record(db, row["task_id"]) for row in rows)
+
+    def task_attempts(self, task_id: str) -> tuple[TaskAttempt, ...]:
+        if not _is_hex(task_id, 32):
+            raise ValueError("任务 ID 无效")
+        with self._connection() as db, _read(db):
+            if _load_task_row(db, task_id) is None:
+                raise ValueError("任务不存在")
+            return _attempts(db, task_id)
+
+    def task_result(self, task_id: str, attempt: int | None = None) -> str | None:
+        attempts = self.task_attempts(task_id)
+        if attempt is None:
+            for item in reversed(attempts):
+                if item.result_json is not None:
+                    return item.result_json
+            return None
+        if type(attempt) is not int or attempt < 1:
+            raise ValueError("任务尝试编号无效")
+        selected = next((item for item in attempts if item.attempt == attempt), None)
+        if selected is None:
+            raise ValueError("任务尝试不存在")
+        return selected.result_json
+
+    def claim_task(self, task_id: str, *, lease_ms: int = 60_000) -> TaskClaim:
+        if not _is_hex(task_id, 32):
+            raise ValueError("任务 ID 无效")
+        if type(lease_ms) is not int or not 1 <= lease_ms <= 86_400_000:
+            raise ValueError("任务租约时间无效")
+        with self._connection() as db, _write(db):
+            now = _now_ms()
+            row = _load_task_row(db, task_id)
+            if row is None:
+                raise ValueError("任务不存在")
+            status = row["status"]
+            if status == "running":
+                if row["lease_until_ms"] is not None and row["lease_until_ms"] > now:
+                    raise ValueError("任务正在执行，请稍后重试")
+                db.execute(
+                    """UPDATE task_attempts SET status = 'failed', finished_ms = ?,
+                        error = ? WHERE task_id = ? AND attempt = ? AND status = 'running'""",
+                    (now, "执行租约已过期", task_id, row["attempt"]),
+                )
+            elif status != "queued":
+                raise ValueError("任务已结束，不能领取")
+            attempt = row["attempt"] + 1
+            token = secrets.token_hex(16)
+            lease_until = now + lease_ms
+            updated = db.execute(
+                """UPDATE workspace_tasks SET status = 'running', attempt = ?,
+                    lease_owner = ?, lease_until_ms = ?, updated_ms = ?
+                    WHERE task_id = ? AND status = ? AND attempt = ?""",
+                (
+                    attempt,
+                    token,
+                    lease_until,
+                    now,
+                    task_id,
+                    status,
+                    row["attempt"],
+                ),
+            )
+            if updated.rowcount != 1:
+                raise ValueError("任务状态已改变")
+            db.execute(
+                """INSERT INTO task_attempts(task_id, attempt, worker_token, status,
+                    started_ms) VALUES(?, ?, ?, 'running', ?)""",
+                (task_id, attempt, token, now),
+            )
+            return TaskClaim(_task_record(db, task_id), token)
+
+    def finish_task(
+        self,
+        task_id: str,
+        worker_token: str,
+        *,
+        status: Literal["succeeded", "failed"],
+        result_json: str | None = None,
+        error: str | None = None,
+    ) -> TaskRecord:
+        if not _is_hex(task_id, 32) or not _is_hex(worker_token, 32):
+            raise ValueError("任务 ID 或执行令牌无效")
+        if status not in ("succeeded", "failed"):
+            raise ValueError("任务结束状态无效")
+        if result_json is not None:
+            if not isinstance(result_json, str):
+                raise ValueError("任务结果必须是 JSON 对象")
+            try:
+                parsed = parse_json(result_json)
+            except ValueError:
+                raise ValueError("任务结果必须是有效 JSON") from None
+            if not isinstance(parsed, dict):
+                raise ValueError("任务结果必须是 JSON 对象")
+        if status == "succeeded":
+            if result_json is None:
+                raise ValueError("成功任务必须包含结果")
+            if error is not None:
+                raise ValueError("成功任务不能包含错误")
+        else:
+            if not isinstance(error, str) or not 1 <= len(error) <= 2000:
+                raise ValueError("失败任务必须包含错误")
+        result_digest = digest(result_json) if result_json is not None else None
+        with self._connection() as db, _write(db):
+            now = _now_ms()
+            row = _load_task_row(db, task_id)
+            if row is None:
+                raise ValueError("任务不存在")
+            if row["status"] != "running" or row["lease_owner"] != worker_token:
+                raise ValueError("任务已被取消或由其他执行者接管")
+            if row["lease_until_ms"] is None or row["lease_until_ms"] <= now:
+                raise ValueError("任务租约已过期")
+            updated = db.execute(
+                """UPDATE workspace_tasks SET status = ?, lease_owner = NULL,
+                    lease_until_ms = NULL, updated_ms = ?
+                    WHERE task_id = ? AND status = 'running' AND lease_owner = ?
+                        AND attempt = ?""",
+                (status, now, task_id, worker_token, row["attempt"]),
+            )
+            if updated.rowcount != 1:
+                raise ValueError("任务状态已改变")
+            changed = db.execute(
+                """UPDATE task_attempts SET status = ?, finished_ms = ?, result_json = ?,
+                    result_digest = ?, error = ?
+                    WHERE task_id = ? AND attempt = ? AND worker_token = ? AND status = 'running'""",
+                (
+                    status,
+                    now,
+                    result_json,
+                    result_digest,
+                    error,
+                    task_id,
+                    row["attempt"],
+                    worker_token,
+                ),
+            )
+            if changed.rowcount != 1:
+                raise ValueError("当前任务尝试不存在")
+            return _task_record(db, task_id)
+
+    def cancel_task(self, task_id: str) -> TaskRecord:
+        if not _is_hex(task_id, 32):
+            raise ValueError("任务 ID 无效")
+        with self._connection() as db, _write(db):
+            now = _now_ms()
+            row = _load_task_row(db, task_id)
+            if row is None:
+                raise ValueError("任务不存在")
+            if row["status"] == "cancelled":
+                return _task_record(db, task_id)
+            if row["status"] not in ("queued", "running"):
+                raise ValueError("任务已结束，不能取消")
+            if row["status"] == "running":
+                db.execute(
+                    """UPDATE task_attempts SET status = 'cancelled', finished_ms = ?,
+                        error = ? WHERE task_id = ? AND attempt = ? AND status = 'running'""",
+                    (now, "任务已取消", task_id, row["attempt"]),
+                )
+            updated = db.execute(
+                """UPDATE workspace_tasks SET status = 'cancelled', lease_owner = NULL,
+                    lease_until_ms = NULL, updated_ms = ?
+                    WHERE task_id = ? AND status = ? AND attempt = ?""",
+                (now, task_id, row["status"], row["attempt"]),
+            )
+            if updated.rowcount != 1:
+                raise ValueError("任务状态已改变")
+            return _task_record(db, task_id)
+
+    def retry_task(self, task_id: str) -> TaskRecord:
+        if not _is_hex(task_id, 32):
+            raise ValueError("任务 ID 无效")
+        with self._connection() as db, _write(db):
+            now = _now_ms()
+            row = _load_task_row(db, task_id)
+            if row is None:
+                raise ValueError("任务不存在")
+            if row["status"] == "queued":
+                return _task_record(db, task_id)
+            if row["status"] not in ("failed", "cancelled"):
+                raise ValueError("只有失败或已取消的任务可以重新排队")
+            updated = db.execute(
+                """UPDATE workspace_tasks SET status = 'queued', lease_owner = NULL,
+                    lease_until_ms = NULL, updated_ms = ?
+                    WHERE task_id = ? AND status = ? AND attempt = ?""",
+                (now, task_id, row["status"], row["attempt"]),
+            )
+            if updated.rowcount != 1:
+                raise ValueError("任务状态已改变")
+            return _task_record(db, task_id)
+
     def find_operation(self, project_id: str, operation_id: str) -> OperationRecord | None:
         if not _is_hex(project_id, 32):
             raise ValueError("项目 ID 无效")
@@ -1436,6 +1955,7 @@ class WorkspaceStore:
             _verify_core_data(db)
             _verify_operations(db)
             _verify_projections(db)
+            _verify_tasks(db)
 
     def backup(self, destination: str | Path) -> Path:
         self.verify()
@@ -1498,6 +2018,8 @@ class WorkspaceStore:
                     _verify_operations(source_db)
                 if source_version >= 3:
                     _verify_projections(source_db)
+                if source_version >= 4:
+                    _verify_tasks(source_db)
             target_db = _open_raw(temporary, "rw")
             source_db.backup(target_db, pages=64)
             source_db.close()
@@ -1579,6 +2101,8 @@ class WorkspaceStore:
                     _verify_operations(db)
                 if version >= 3:
                     _verify_projections(db)
+                if version >= 4:
+                    _verify_tasks(db)
                 _snapshot_from_path(source_path, backup_target)
                 _verify_snapshot(backup_target, version)
                 for migration in _MIGRATIONS:
@@ -1654,6 +2178,8 @@ def _verify_snapshot(target: Path, expected_version: int) -> None:
                 _verify_operations(db)
             if actual >= 3:
                 _verify_projections(db)
+            if actual >= 4:
+                _verify_tasks(db)
     finally:
         db.close()
 

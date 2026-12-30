@@ -9,6 +9,10 @@
 3. 每个子系统达到验收条件后再迁移下一个，不提前声明完全兼容。
 4. 旧版 UI 与账号体系不进入 Python 核心；前端后续作为独立 TypeScript 适配器。
 
+## 第五部分 B.4：SQLite 离线任务与结构升级
+
+0.6.4 的数据库结构升级到 v4，新增任务与尝试账本。v1/v2/v3 工作区须先运行 `workspace migrate` 或在 `restore` 时升级；迁移前备份保留旧结构版本。现有 `media-check` 任务只读取显式本地媒体根，不复制媒体；任务报告和尝试是应用内部记录，不改变原 JSON 契约。见[SQLite 离线任务](OFFLINE_TASKS.md)。
+
 ## 第五部分 B.3：SQLite 单镜投影与结构升级
 
 0.6.3 的数据库结构升级到 v3，新增可按当前导演版本重建的 `shot_projections`。旧 v1/v2 工作区必须先运行 `workspace migrate`，或在 `restore` 时升级为新实例；备份保留旧结构版本。投影不会改变 JSON 导出或 5A 文件模式，提交后会自动清除该导演本的旧投影。构建、清除、命中规则和实测见 [SQLite 单镜投影](READ_VIEWS.md)。

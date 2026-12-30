@@ -6,6 +6,12 @@
 
 后续里程碑和完成标准见[路线图](docs/ROADMAP.md)。
 
+## 0.6.4 · 2026-12-30 · SQLite 离线任务与媒体清单
+
+- [第五部分 B.4](docs/OFFLINE_TASKS.md)：SQLite 结构升至 v4，新增 `workspace_tasks` 与 `task_attempts` 任务账本。首个任务类型 `media-check` 在固定导演版本和现有 `MediaManifest` 上核对显式本地媒体根，输出缺件、摘要、清单需求与根目录诊断；任务不调用模型、网络、上传或付费服务，也不复制媒体。
+- 新增 `workspace task`（`create` / `list` / `show` / `run` / `result` / `cancel` / `retry`）和 Python 任务 API。领取、限时租约、取消、完成和重试都使用条件更新；过期执行者不能覆盖后继，旧尝试结果由触发器保护且保留。
+- 备份携带任务账本与结果但不包含外部媒体；恢复后新实例保留任务历史，可显式创建或重试 `media-check` 诊断缺件。5B.1–3、5A 文件模式和现有 37 份 JSON 契约保持兼容；5C API、5D MCP、5F 工作台与 4F 整合仍待开发。
+
 ## 0.6.3 · 2026-12-30 · SQLite 单镜投影与可失效索引
 
 - [第五部分 B.3](docs/READ_VIEWS.md)：SQLite 结构升至 v3，新增 `shot_projections` 派生表。`SqliteWorkbench.shot` 可在当前导演版本、规则版本和投影版本均匹配时直接读取经过字段核验的单镜 `ShotView`；投影缺失、过期或损坏则回退到完整 3F 重放。`shot` 本身不写库。
