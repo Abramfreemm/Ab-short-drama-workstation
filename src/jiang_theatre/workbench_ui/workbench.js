@@ -8,7 +8,7 @@
   const movements = ['固定', '缓推', '后拉', '横移', '跟拍', '小弧环绕'];
   const subjectKinds = ['person', 'reaction', 'prop', 'speaker', 'listener', 'pair', 'environment'];
   const historyState = {data: null, pending: false};
-  const state = {project: null, book: null, shot: null, preview: null, history: [], busy: false};
+  const state = {project: null, book: null, shot: null, preview: null, history: [], busy: false, proposal: null};
 
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => (
     {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[char]
@@ -236,6 +236,79 @@
     } catch (error) { announce(error.message); }
     finally { busy(false); }
   }
+  function setAgentState(payload) {
+    state.proposal = payload;
+    const ready = payload?.status === 'ready';
+    $('agent-result').hidden = false;
+    $('agent-state').textContent = payload?.error || payload?.message || payload?.status || '';
+    $('agent-summary').textContent = ready ? `V${payload.expected_revision} → V${payload.expected_revision + 1} · ${payload.proposal?.summary || payload.proposal?.reason}` : '未生成可确认提案';
+    $('agent-body').textContent = JSON.stringify(payload?.preview ? {proposal: payload.proposal, impact: payload.preview.record.impact, changes: payload.preview.changes} : {status: payload?.status, visible_context: payload?.visible_context}, null, 2);
+    $('agent-apply-preview').disabled = !ready;
+    $('agent-reject').disabled = !ready;
+    $('agent-cancel').disabled = !['running', 'queued'].includes(payload?.status);
+  }
+  async function pollProposal(base, id) {
+    for (let attempt = 0; attempt < 200; attempt += 1) {
+      const found = await api(`${base}/agent-proposals/${id}`);
+      setAgentState(found);
+      if (!['running', 'queued'].includes(found.status)) return;
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    }
+    setAgentState({status: 'error', error: 'Agent 提案轮询超时，请刷新或重新发起'});
+  }
+  async function requestProposal(event) {
+    event.preventDefault();
+    if (!state.shot || !state.project || !state.book) { announce('请先读取一个镜头'); return; }
+    const shot = state.shot;
+    const body = {
+      shot_id: shot.shot.shot_id,
+      expected_revision: shot.revision,
+      expected_head: shot.head,
+      include_storyboard: $('agent-storyboard').checked,
+      include_timing: $('agent-timing').checked,
+      include_materials: $('agent-materials').checked,
+      instruction: $('agent-instruction').value.trim(),
+    };
+    if (!body.instruction) { announce('请填写提案指令'); return; }
+    busy(true);
+    announce('');
+    try {
+      const base = `/v1/projects/${state.project.id}/books/${state.book.book_id}`;
+      const created = await api(`${base}/agent-proposals`, {method: 'POST', body});
+      setAgentState(created);
+      $('agent-cancel').disabled = false;
+      busy(false);
+      await pollProposal(base, created.proposal_id);
+    } catch (error) { announce(error.message); }
+    finally { busy(false); }
+  }
+  async function cancelProposal() {
+    if (!state.proposal?.proposal_id || !state.project || !state.book) return;
+    try {
+      const base = `/v1/projects/${state.project.id}/books/${state.book.book_id}`;
+      const found = await api(`${base}/agent-proposals/${state.proposal.proposal_id}/cancel`, {method: 'POST'});
+      setAgentState(found);
+    } catch (error) { announce(error.message); }
+  }
+  async function rejectProposal() {
+    if (!state.proposal?.proposal_id || !state.project || !state.book) return;
+    try {
+      const base = `/v1/projects/${state.project.id}/books/${state.book.book_id}`;
+      const found = await api(`${base}/agent-proposals/${state.proposal.proposal_id}/reject`, {method: 'POST'});
+      setAgentState(found);
+    } catch (error) { announce(error.message); }
+  }
+  function sendProposalToPreview() {
+    if (state.proposal?.status !== 'ready' || !state.proposal.preview) return;
+    state.preview = state.proposal.preview;
+    const impact = state.preview.record.impact;
+    const applicable = impact.conflicts.length === 0 && impact.blocked_groups.length === 0;
+    $('preview-summary').textContent = `V${state.preview.record.sheet.expected_revision} → V${state.preview.record.sheet.expected_revision + 1} · ${applicable ? '可写入本机 SQLite（仍需下方确认）' : '不可采用：请先解决冲突或生产阻断'} · ${state.preview.changes.length} 个镜头影响`;
+    $('preview-text').textContent = JSON.stringify({impact, changes: state.preview.changes}, null, 2);
+    $('apply-preview').disabled = !applicable;
+    $('preview-panel').hidden = false;
+    switchTab('edit');
+  }
   function download(name, payload) {
     const blob = new Blob([JSON.stringify(payload, null, 2) + '\n'], {type: 'application/json'});
     const url = URL.createObjectURL(blob);
@@ -259,11 +332,13 @@
       download(`jiang-theatre-project-${state.project.id.slice(0, 8)}.json`, {kind: 'jiang-theatre-projects', schema_version: '1.0', active_id: project.project.id, projects: [project.project]});
     } catch (error) { announce(error.message); }
   }
-  function switchTab(history) {
-    $('tab-edit').setAttribute('aria-selected', String(!history));
-    $('tab-history').setAttribute('aria-selected', String(history));
-    $('panel-edit').hidden = history;
-    $('panel-history').hidden = !history;
+  function switchTab(view) {
+    $('tab-edit').setAttribute('aria-selected', String(view === 'edit'));
+    $('tab-history').setAttribute('aria-selected', String(view === 'history'));
+    $('tab-agent').setAttribute('aria-selected', String(view === 'agent'));
+    $('panel-edit').hidden = view !== 'edit';
+    $('panel-history').hidden = view !== 'history';
+    $('panel-agent').hidden = view !== 'agent';
   }
   function bindEvents() {
     $('project-select').addEventListener('change', async () => {
@@ -287,10 +362,15 @@
     $('lock-shot').addEventListener('click', () => previewLock(true));
     $('unlock-shot').addEventListener('click', () => previewLock(false));
     $('apply-preview').addEventListener('click', applyPreview);
+    $('agent-form').addEventListener('submit', requestProposal);
+    $('agent-cancel').addEventListener('click', cancelProposal);
+    $('agent-reject').addEventListener('click', rejectProposal);
+    $('agent-apply-preview').addEventListener('click', sendProposalToPreview);
     $('export-book').addEventListener('click', exportBook);
     $('export-project').addEventListener('click', exportProject);
-    $('tab-edit').addEventListener('click', () => switchTab(false));
-    $('tab-history').addEventListener('click', () => switchTab(true));
+    $('tab-edit').addEventListener('click', () => switchTab('edit'));
+    $('tab-history').addEventListener('click', () => switchTab('history'));
+    $('tab-agent').addEventListener('click', () => switchTab('agent'));
   }
   window.addEventListener('DOMContentLoaded', async () => {
     wireChoices();

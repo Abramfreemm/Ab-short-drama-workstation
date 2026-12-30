@@ -49,6 +49,7 @@
       <div class="tabs" role="tablist" aria-label="工作区">
         <button role="tab" aria-selected="true" aria-controls="panel-edit" id="tab-edit" type="button">编辑</button>
         <button role="tab" aria-selected="false" aria-controls="panel-history" id="tab-history" type="button">历史</button>
+        <button role="tab" aria-selected="false" aria-controls="panel-agent" id="tab-agent" type="button">Agent 提案</button>
       </div>
       <section id="panel-edit" role="tabpanel" aria-labelledby="tab-edit">
         <h2>单镜摄影修订</h2>
@@ -97,9 +98,35 @@
         <p class="muted">恢复也是追加新版本；不会覆盖旧链。</p>
         <div id="history-list"></div>
       </section>
+      <section id="panel-agent" role="tabpanel" aria-labelledby="tab-agent" hidden>
+        <h2>Agent 提案</h2>
+        <p class="muted">只发送你勾选的本镜上下文；提案先预览，再由你确认或拒绝。未配置 Agent 时不会读取宿主令牌。</p>
+        <form id="agent-form" class="form-grid">
+          <label class="field wide">提案指令（可能发送给显式配置的 Agent）
+            <input id="agent-instruction" required maxlength="500" placeholder="例如：把 C6 改成听者反应镜，给出理由">
+          </label>
+          <label class="checkbox wide"><input id="agent-storyboard" type="checkbox"> 包含原条分镜片段</label>
+          <label class="checkbox wide"><input id="agent-timing" type="checkbox" checked> 包含本镜时码</label>
+          <label class="checkbox wide"><input id="agent-materials" type="checkbox"> 包含本镜图音引用摘要</label>
+          <div class="actions wide">
+            <button id="agent-request" type="submit">请求 Agent 提案</button>
+            <button id="agent-cancel" type="button" disabled>中断当前提案</button>
+          </div>
+        </form>
+        <section id="agent-result" class="preview" hidden>
+          <h2>本轮提案</h2>
+          <p id="agent-summary"></p>
+          <p id="agent-state" class="muted" role="status"></p>
+          <div class="actions">
+            <button id="agent-apply-preview" type="button" disabled>转到预览并人工确认</button>
+            <button id="agent-reject" type="button" disabled>拒绝提案</button>
+          </div>
+          <pre id="agent-body" tabindex="0"></pre>
+        </section>
+      </section>
     </section>
   </main>
-  <footer>所有读取与预览不写库；提交需本页明确确认。无网络资源、无模型调用。</footer>
+  <footer>读取与预览不写库；Agent 只接收勾选上下文，提交需本页明确确认。默认没有模型或网络调用。</footer>
   <script src="/assets/app.js" defer></script>
 </body>
 </html>

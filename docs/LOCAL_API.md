@@ -75,7 +75,7 @@ Invoke-RestMethod -Uri "$base/v1/projects/$projectId/books/$bookId/shots/6" -Hea
 
 ## 2.1 独立工作台入口（0.10.0）
 
-`jiang api workbench <workspace>` 在同一回环 API 上启用固定的原生网页资源和一次性本机会话；`/v1/projects/{project_id}`、`.../books/{book_id}/history`、`.../export` 为页面读取项目剧本、摘要与 JSON 导出。网页需要 Cookie 会话与 Host/Origin 校验；网页提交还须在同一本机会话中明确接受该 `review_id`。未启用 `web=True` 时，原 `jiang api serve` 行为和 `apply` 的 403 保护不变。见[独立本地工作台](WORKBENCH_UI.md)。
+`jiang api workbench <workspace>` 在同一回环 API 上启用固定的原生网页资源和一次性本机会话；`/v1/projects/{project_id}`、`.../books/{book_id}/history`、`.../export` 为页面读取项目剧本、摘要与 JSON 导出。网页需要 Cookie 会话与 Host/Origin 校验；网页提交还须在同一本机会话中明确接受该 `review_id`。0.11.0 另提供本机会话专用的 `agent-proposals` 提案与预览接口，详见[Agent 提案面板](AGENT_PANEL.md)；未启用 `web=True` 时不开放。未启用 `web=True` 时，原 `jiang api serve` 行为和 `apply` 的 403 保护不变。见[独立本地工作台](WORKBENCH_UI.md)。
 
 ## 3. 授权与边界
 

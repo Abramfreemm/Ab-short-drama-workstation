@@ -6,7 +6,7 @@
 
 A local-first Python engine for short drama pre-production. Trace shots back to the script, review changes, and export production plans without sending your screenplay to a model.
 
-**当前版本 0.10.0** 在[统一业务服务](docs/SERVICE.md)、[SQLite 本地持久化](docs/DATABASE.md)、[本地回环 HTTP API](docs/LOCAL_API.md)、[只读 MCP 工具](docs/MCP.md)和[Agent Bridge](docs/AGENT_BRIDGE.md)之上交付 **5F 独立本地工作台首切片**：`jiang api workbench` 提供仅回环的原生网页工作台，支持项目/剧本、单镜、历史、影响预览、确认写入和 JSON 导出，不需要 AI、前端构建或额外运行时依赖；当前安装仍使用 Python API 与 `jiang` 命令行，不是 Windows 桌面安装程序。Codex/WorkBuddy 真机联调、内置 Agent 面板与可选 DSH 插件仍待完成。
+**当前版本 0.11.0** 在[统一业务服务](docs/SERVICE.md)、[SQLite 本地持久化](docs/DATABASE.md)、[本地回环 HTTP API](docs/LOCAL_API.md)、[只读 MCP 工具](docs/MCP.md)、[Agent Bridge](docs/AGENT_BRIDGE.md)和[独立本地工作台](docs/WORKBENCH_UI.md)之上交付 **5G 内置 Agent 提案面板首切片**：`jiang api workbench` 可让用户显式选择单镜上下文，调用受信命令生成受约束提案，并审阅、中断、拒绝或以预览身份进入正常人工确认；未配置命令时明确显示 `not_configured`，不会抓取宿主令牌。当前安装仍使用 Python API 与 `jiang` 命令行，不是 Windows 桌面安装程序；外部生成、制作文档、桌面发行与可选 DSH 插件仍待完成。
 
 ## 快速开始
 
@@ -141,6 +141,7 @@ jiang style palette output/photo-b.json -o output/visual-colors.svg
 | 通过 stdio 向外部 Agent 发现并调用只读 MCP 工具 | [MCP 只读工具](docs/MCP.md) |
 | 用受控 MCP stdio 桥接器探测、调用只读工具并处理超时/取消 | [Agent Bridge](docs/AGENT_BRIDGE.md) |
 | 在回环网页中读取项目、预览单镜修订并经本机确认提交 | [独立工作台](docs/WORKBENCH_UI.md) |
+| 选择单镜上下文，接收受控 Agent 提案并审阅或拒绝 | [Agent 提案面板](docs/AGENT_PANEL.md) |
 
 `--strict` 检查相应计划的逻辑阻断，并不证明图片和声音已就绪。程序不会自动上传剧本、提交付费任务或渲染成片。规则建议不替代导演判断，扫描件 OCR 不在本版范围内。
 

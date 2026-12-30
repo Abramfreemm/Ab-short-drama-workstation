@@ -42,6 +42,10 @@
 
 `jiang mcp serve` 的 MCP `tools/list` 输入 Schema 从现有 `DirectorSheet` 等 Pydantic 模型生成，工具结果复用 `ShotView` 与 `ChangePreview` 的 1.0 字段；不新增项目/导演本导出格式。MCP 服务器只读映射四个工具，不暴露 apply、SQL、文件或 shell。协议版本、标准输入输出与工具调用信封属于 MCP 适配器，不属于领域 JSON 契约。见[只读 MCP 工具](MCP.md)。
 
+## 0.11.0 Agent 提案面板（不新增公开 JSON 契约）
+
+`agent-proposals` 的上下文、状态和提案是 5G 本机适配器在单镜与现有 `DirectorSheet` / `ChangePreview` 契约上生成的临时视图；不是新的项目或导演本 JSON Schema。提案不能携带批准凭证，确认和写入继续复用既有工作台契约。见[Agent 提案面板](AGENT_PANEL.md)。
+
 ## 0.10.0 独立工作台（不新增公开 JSON 契约）
 
 `workbench_ui/` 通过 `/v1/projects/{project_id}`、`.../history` 与 `.../export` 读取现有 `Project`、历史摘要和 `DirectorBook` JSON；预览/确认继续复用 `DirectorSheet`、`ChangePreview` 和 `CommitReceipt` 1.0 契约。新增网页会话、静态文件路由与一次性确认是适配器控制面，不是新的领域 Schema。见[独立本地工作台](WORKBENCH_UI.md)。

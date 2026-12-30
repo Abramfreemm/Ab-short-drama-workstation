@@ -6,6 +6,7 @@ accepts a workspace path, SQL, a media root, or a model approval from a request.
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import secrets
@@ -21,6 +22,13 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from pydantic import ValidationError
 
 from jiang_theatre import __version__
+from jiang_theatre.agent_panel import (
+    LocalProposalStore,
+    ProposalError,
+    ProposalRequest,
+    ProposalRunner,
+    build_visible_context,
+)
 from jiang_theatre.director import DirectorSheet
 from jiang_theatre.grading_cli import json_text
 from jiang_theatre.security import parse_json
@@ -462,7 +470,9 @@ class _Handler(BaseHTTPRequestHandler):
                 review = SqliteWorkbench(app.store, project_id, book_id).preview(sheet)
                 return 200, review.model_dump(mode="json", exclude_none=True)
             if segments[5] == "apply" and method == "POST":
-                if app.confirm is None:
+                if app.confirm is None and not (
+                    app.web and getattr(self, "_session_authenticated", False)
+                ):
                     raise ApiError(403, "confirmation_required", "该 API 未配置受信的本机确认入口")
                 body = self._json_body()
                 preview_payload = body.get("preview")
@@ -470,6 +480,7 @@ class _Handler(BaseHTTPRequestHandler):
                 if not isinstance(preview_payload, dict) or not isinstance(operation_id, str):
                     raise ApiError(400, "invalid_request", "需要 preview 对象与 operation_id")
                 preview = ChangePreview.model_validate(preview_payload)
+                confirm: Confirm | None
                 if app.web and getattr(self, "_session_authenticated", False):
                     if body.get("confirm_review") != preview.review_id:
                         raise ApiError(409, "confirmation_required", "请重新预览并确认该版本")
@@ -480,7 +491,26 @@ class _Handler(BaseHTTPRequestHandler):
                 service = SqliteWorkbench(app.store, project_id, book_id, confirm=confirm)
                 receipt = service.apply(preview, operation_id=operation_id)
                 return 200, receipt.model_dump(mode="json", exclude_none=True)
+            if segments[5] == "agent-proposals" and method == "POST":
+                return 201, self._proposal_start(project_id, book_id, body=self._json_body())
+            if segments[5] == "agent-proposals" and method == "GET":
+                return 200, {"proposals": app.proposals.listing()}
             raise ApiError(404, "not_found", "未知接口")
+        if (
+            len(segments) == 7
+            and segments[:2] == ["v1", "projects"]
+            and segments[3] == "books"
+            and segments[5] == "agent-proposals"
+        ):
+            return 200, self._proposal_get(segments[6])
+        if (
+            len(segments) == 8
+            and segments[:2] == ["v1", "projects"]
+            and segments[3] == "books"
+            and segments[5] == "agent-proposals"
+            and method == "POST"
+        ):
+            return 200, self._proposal_action(segments[6], segments[7])
         if segments == ["v1", "tasks"]:
             if method == "GET":
                 query_project = self._single(query, "project_id")
@@ -529,6 +559,58 @@ class _Handler(BaseHTTPRequestHandler):
                 return 200, asdict(app.store.retry_task(task_id))
         raise ApiError(404, "not_found", "未知接口")
 
+    def _proposal_start(
+        self,
+        project_id: str,
+        book_id: str,
+        *,
+        body: dict[str, Any],
+    ) -> dict[str, Any]:
+        app = self.server.app
+        if not app.web or not getattr(self, "_session_authenticated", False):
+            raise ApiError(403, "session_required", "Agent 面板需要本机会话")
+        if not _is_lower_hex(project_id, 32) or not _is_lower_hex(book_id, 64):
+            raise ApiError(400, "invalid_request", "项目或导演本 ID 无效")
+        try:
+            request = ProposalRequest.model_validate(
+                {**body, "project_id": project_id, "book_id": book_id}
+            )
+        except ValidationError:
+            raise ApiError(422, "validation_failed", "提案请求字段无效") from None
+        if request.shot_id != body.get("shot_id") or request.expected_head != body.get(
+            "expected_head"
+        ):
+            raise ApiError(400, "invalid_request", "提案上下文不完整")
+        try:
+            context = build_visible_context(app.store, request)
+        except (ProposalError, ValueError) as exc:
+            raise ApiError(409, "conflict", str(exc)) from None
+        task = app.proposals.new_task(request, context)
+        app.proposals.start_task(task["task_id"], request, context, app.proposal_runner)
+        return app.proposals.get(task["task_id"]) or task
+
+    def _proposal_get(self, proposal_id: str) -> dict[str, Any]:
+        app = self.server.app
+        if not app.web or not getattr(self, "_session_authenticated", False):
+            raise ApiError(403, "session_required", "Agent 面板需要本机会话")
+        found = app.proposals.get(proposal_id)
+        if found is None:
+            raise ApiError(404, "not_found", "提案不存在")
+        return found
+
+    def _proposal_action(self, proposal_id: str, action: str) -> dict[str, Any]:
+        app = self.server.app
+        if not app.web or not getattr(self, "_session_authenticated", False):
+            raise ApiError(403, "session_required", "Agent 面板需要本机会话")
+        if action not in {"cancel", "reject"}:
+            raise ApiError(400, "invalid_request", "未知提案操作")
+        try:
+            if action == "cancel":
+                return app.proposals.cancel(proposal_id)
+            return app.proposals.reject(proposal_id)
+        except ProposalError as exc:
+            raise ApiError(409, "conflict", str(exc)) from None
+
     @staticmethod
     def _single(query: dict[str, list[str]], name: str) -> str | None:
         values = query.get(name)
@@ -576,6 +658,7 @@ class LocalApiServer:
         confirm: Confirm | None = None,
         web: bool = False,
         web_token: str | None = None,
+        proposal_runner: ProposalRunner | None = None,
     ) -> None:
         if not isinstance(store, WorkspaceStore):
             raise ValueError("需要显式的本地 SQLite 工作区")
@@ -595,6 +678,8 @@ class LocalApiServer:
         self.web_token = web_token
         self.host = host
         self.confirm = confirm
+        self.proposal_runner = proposal_runner
+        self.proposals = LocalProposalStore(store, proposal_runner)
         self._pending: dict[str, tuple[str, str]] = {}
         self._pending_lock = threading.Lock()
         self._httpd = _ApiHTTPServer((host, port), self)
@@ -711,6 +796,13 @@ def _serve_workbench(args: Any) -> int:
     store = WorkspaceStore(args.workspace)
     token = read_api_token(args.token_file)
     web_token = secrets.token_urlsafe(32)
+    runner = None
+    if args.agent_command:
+        from jiang_theatre.agent_panel import CommandProposalRunner
+
+        runner = CommandProposalRunner(
+            tuple(args.agent_command), cwd=args.agent_cwd, timeout=args.agent_timeout
+        )
     server = LocalApiServer(
         store,
         token,
@@ -718,6 +810,7 @@ def _serve_workbench(args: Any) -> int:
         port=args.port,
         web=True,
         web_token=web_token,
+        proposal_runner=runner,
     )
     # The web route injects an operation-bound one-time confirmation; this
     # explicit callback only enables that route for this host.
@@ -750,4 +843,7 @@ def add_api_commands(parser: Any) -> None:
     workbench.add_argument(
         "--token-file", type=Path, help="包含 API 令牌的本地文件；省略时读 JIANG_API_TOKEN"
     )
+    workbench.add_argument("--agent-command", nargs=argparse.REMAINDER, default=[])
+    workbench.add_argument("--agent-cwd", default=None)
+    workbench.add_argument("--agent-timeout", type=float, default=10.0)
     workbench.set_defaults(handler=_serve_workbench)
