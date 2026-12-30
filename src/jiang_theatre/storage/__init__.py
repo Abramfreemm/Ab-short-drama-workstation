@@ -11,6 +11,8 @@ from jiang_theatre.storage.workspace import (
     MigrationResult,
     OperationCommit,
     OperationRecord,
+    ProjectionHit,
+    ProjectionStatus,
     WorkspaceInfo,
     WorkspaceStore,
 )
@@ -24,6 +26,8 @@ __all__ = [
     "MigrationResult",
     "OperationCommit",
     "OperationRecord",
+    "ProjectionHit",
+    "ProjectionStatus",
     "Project",
     "ProjectLibrary",
     "ProjectStore",

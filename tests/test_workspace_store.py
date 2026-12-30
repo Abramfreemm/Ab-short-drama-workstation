@@ -116,6 +116,7 @@ def test_empty_workspace_identity_schema_and_no_json_yet(
             "director_books",
             "director_versions",
             "operation_receipts",
+            "shot_projections",
         }
         assert db.execute("PRAGMA application_id").fetchone() == (APPLICATION_ID,)
         assert db.execute("PRAGMA user_version").fetchone() == (SCHEMA_VERSION,)
@@ -367,7 +368,7 @@ def test_schema_version_application_id_and_migration_checksum_are_checked(
 ) -> None:
     original = WorkspaceStore.create(tmp_path / "original.sqlite", journal_mode="delete")
     for name, statement, message in (
-        ("future.sqlite", "PRAGMA user_version=3", "更新版本"),
+        ("future.sqlite", "PRAGMA user_version=4", "更新版本"),
         ("wrong-app.sqlite", "PRAGMA application_id=0", "不是匠之剧场"),
         ("no-migrations.sqlite", "DELETE FROM schema_migrations", "迁移记录"),
     ):

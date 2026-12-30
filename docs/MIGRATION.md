@@ -9,6 +9,10 @@
 3. 每个子系统达到验收条件后再迁移下一个，不提前声明完全兼容。
 4. 旧版 UI 与账号体系不进入 Python 核心；前端后续作为独立 TypeScript 适配器。
 
+## 第五部分 B.3：SQLite 单镜投影与结构升级
+
+0.6.3 的数据库结构升级到 v3，新增可按当前导演版本重建的 `shot_projections`。旧 v1/v2 工作区必须先运行 `workspace migrate`，或在 `restore` 时升级为新实例；备份保留旧结构版本。投影不会改变 JSON 导出或 5A 文件模式，提交后会自动清除该导演本的旧投影。构建、清除、命中规则和实测见 [SQLite 单镜投影](READ_VIEWS.md)。
+
 ## 第五部分 B.2：SQLite 提交与结构升级
 
 0.6.2 的 `workspace migrate` 保留旧结构快照，再在同一写锁和事务中把 v1 工作区升级到 v2；旧程序不会自动打开新结构。`workspace workbench` 在 SQLite 工作区复用原导演修订表、单镜、预览与回执契约；预览绑定工作区实例、项目、输入版本、导演本和规则版本，旧预览不能跨实例使用。恢复出的新实例不继承旧操作编号或审批；`workbench` 文件模式不变。详见 [SQLite 事务提交](SQLITE_WORKBENCH.md)。

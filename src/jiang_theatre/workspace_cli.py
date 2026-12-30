@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from dataclasses import asdict
 from pathlib import Path
 
 from jiang_theatre.director import DirectorBook, DirectorSheet
@@ -59,6 +60,8 @@ def _run(args: argparse.Namespace) -> int:
         print(f"导演本：{info.book_count}")
         print(f"日志模式：{info.journal_mode}")
         print(f"结构版本：{info.schema_version}")
+        print(f"单镜投影：{info.projection_count}")
+        print(f"数据文件：{info.file_bytes} 字节")
     elif args.action == "import":
         _import_projects(store, args.source)
     elif args.action == "list":
@@ -107,6 +110,15 @@ def _handle(args: argparse.Namespace) -> int:
 def _workbench(args: argparse.Namespace) -> int:
     store = WorkspaceStore(args.database)
     action = args.wb_action
+    if action == "index":
+        if args.clear and args.force:
+            raise ValueError("--clear 与 --force 不能同时使用")
+        w = SqliteWorkbench(store, args.project_id, args.book_id)
+        if args.clear:
+            print(json_text({"cleared": w.clear_index()}), end="")
+        else:
+            print(json_text(asdict(w.build_index(force=args.force))), end="")
+        return 0
     if action == "shot":
         w = SqliteWorkbench(store, args.project_id, args.book_id)
         shot = w.shot(args.shot)
@@ -209,7 +221,10 @@ def add_workspace_commands(parser: argparse.ArgumentParser) -> None:
     apply.add_argument("--operation-id", required=True, help="本次操作唯一编号，重试须沿用")
     receipt = wcmd.add_parser("receipt", help="按操作编号查询已提交的幂等回执")
     receipt.add_argument("--operation-id", required=True)
-    for sub in (shot, preview, apply, receipt):
+    index = wcmd.add_parser("index", help="构建、检查或清除可重建的单镜投影")
+    index.add_argument("--clear", action="store_true", help="清除该导演本的全部投影")
+    index.add_argument("--force", action="store_true", help="即使当前投影完整也重建")
+    for sub in (shot, preview, apply, receipt, index):
         sub.add_argument("--project-id", required=True, help="完整项目 ID")
         sub.add_argument("--book-id", required=True, help="完整导演本 ID")
         sub.add_argument("database", type=Path)

@@ -1,13 +1,33 @@
-"""SQLite-backed application service. It reuses the 5A views and receipt rules."""
+"""SQLite-backed service. Shot reads may hit derived views; commits replay the full book."""
 
 from __future__ import annotations
+
+from dataclasses import dataclass
 
 from jiang_theatre.director import DirectorBook, DirectorSheet, adopt_preview
 from jiang_theatre.provenance import digest
 from jiang_theatre.storage import WorkspaceStore
-from jiang_theatre.storage.workspace import LinkedBook, OperationRecord
+from jiang_theatre.storage.workspace import (
+    LinkedBook,
+    OperationRecord,
+    ProjectionStatus,
+)
 from jiang_theatre.workbench.contracts import ChangePreview, CommitReceipt, ShotView
 from jiang_theatre.workbench.service import Confirm, _receipt, _review, _shot_view
+
+PROJECTION_VERSION = "1.0"
+
+
+@dataclass(frozen=True, slots=True)
+class ShotIndexReport:
+    project_id: str
+    book_id: str
+    head: str
+    revision: int
+    projection_version: str
+    shot_count: int
+    payload_bytes: int
+    built: bool
 
 
 def _scope(
@@ -84,8 +104,81 @@ class SqliteWorkbench:
         return receipt
 
     def shot(self, shot_id: int) -> ShotView:
+        if type(shot_id) is not int or shot_id < 1:
+            raise ValueError("摄影镜不存在")
+        cached = self._store.load_projection(
+            self._project_id, self._book_id, shot_id, PROJECTION_VERSION
+        )
+        if cached is not None:
+            try:
+                view = ShotView.model_validate_json(cached.payload)
+            except ValueError:
+                view = None
+            if (
+                view is not None
+                and view.project == self._project_id
+                and view.revision == cached.revision
+                and view.head == cached.head
+                and view.shot.shot_id == shot_id
+            ):
+                return view
         _, book = self._read()
         return _shot_view(self._project_id, book, shot_id)
+
+    def index_status(self) -> ProjectionStatus:
+        return self._store.projection_status(self._project_id, self._book_id, PROJECTION_VERSION)
+
+    def build_index(self, *, force: bool = False) -> ShotIndexReport:
+        _, book = self._read()
+        shots = len(book.current.shots)
+        status = self._store.projection_status(self._project_id, self._book_id, PROJECTION_VERSION)
+        if (
+            not force
+            and status.head == book.head
+            and status.revision == book.revision
+            and status.current_shots == shots
+            and status.stale_shots == 0
+            and status.min_shot_id == 1
+            and status.max_shot_id == shots
+        ):
+            return ShotIndexReport(
+                project_id=self._project_id,
+                book_id=self._book_id,
+                head=book.head,
+                revision=book.revision,
+                projection_version=PROJECTION_VERSION,
+                shot_count=status.current_shots,
+                payload_bytes=status.current_bytes,
+                built=False,
+            )
+        rows = tuple(
+            (
+                shot_id,
+                _shot_view(self._project_id, book, shot_id).model_dump_json(exclude_none=True),
+            )
+            for shot_id in range(1, shots + 1)
+        )
+        updated = self._store.replace_projections(
+            self._project_id,
+            self._book_id,
+            head=book.head,
+            rules_version=book.rules_version,
+            projection_version=PROJECTION_VERSION,
+            rows=rows,
+        )
+        return ShotIndexReport(
+            project_id=self._project_id,
+            book_id=self._book_id,
+            head=updated.head,
+            revision=updated.revision,
+            projection_version=PROJECTION_VERSION,
+            shot_count=updated.current_shots,
+            payload_bytes=updated.current_bytes,
+            built=True,
+        )
+
+    def clear_index(self) -> int:
+        return self._store.clear_projections(self._project_id, self._book_id)
 
     def preview(self, sheet: DirectorSheet) -> ChangePreview:
         if not isinstance(sheet, DirectorSheet):

@@ -35,6 +35,22 @@ from jiang_theatre.workbench.sqlite import SqliteWorkbench
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
+def _downgrade_to_v2(db: sqlite3.Connection) -> None:
+    db.execute("DROP TABLE shot_projections")
+    db.execute("DELETE FROM schema_migrations WHERE version = 3")
+    db.execute("PRAGMA user_version = 2")
+
+
+def _downgrade_to_v1(db: sqlite3.Connection) -> None:
+    _downgrade_to_v2(db)
+    db.execute("DROP TRIGGER operation_receipts_immutable_update")
+    db.execute("DROP TRIGGER operation_receipts_immutable_delete")
+    db.execute("DROP TRIGGER operation_receipts_match_book")
+    db.execute("DROP TABLE operation_receipts")
+    db.execute("DELETE FROM schema_migrations WHERE version = 2")
+    db.execute("PRAGMA user_version = 1")
+
+
 @pytest.fixture(scope="module")
 def sample_text() -> str:
     return read_document(FIXTURES / "acting.md").text
@@ -410,24 +426,19 @@ def test_operation_id_and_linkage_errors_are_bounded(
         SqliteWorkbench(unlinked, other_project.id, no_project_book.book_id)
 
 
-def test_workspace_migrates_v1_to_v2_with_backup(
+def test_workspace_migrates_v1_to_current_with_backup(
     tmp_path: Path, sample_library: ProjectLibrary, sample_book: DirectorBook
 ) -> None:
     original = WorkspaceStore.create(tmp_path / "v1.sqlite", journal_mode="delete")
     original.import_library(sample_library)
     original.add_book(sample_book, project_id=sample_library.projects[0].id)
     with closing(sqlite3.connect(original.path, isolation_level=None)) as db:
-        db.execute("DROP TRIGGER operation_receipts_immutable_update")
-        db.execute("DROP TRIGGER operation_receipts_immutable_delete")
-        db.execute("DROP TRIGGER operation_receipts_match_book")
-        db.execute("DROP TABLE operation_receipts")
-        db.execute("DELETE FROM schema_migrations WHERE version = 2")
-        db.execute("PRAGMA user_version = 1")
+        _downgrade_to_v1(db)
 
     with pytest.raises(ValueError, match="需要升级|workspace migrate"):
         WorkspaceStore(original.path)
     result = WorkspaceStore.migrate(original.path)
-    assert result.previous_version == 1 and result.current_version == 2
+    assert result.previous_version == 1 and result.current_version == 3
     assert result.backup is not None and result.backup.exists()
     migrated = WorkspaceStore(original.path)
     assert migrated.export_library() == sample_library
@@ -442,7 +453,7 @@ def test_workspace_migrates_v1_to_v2_with_backup(
     restored.verify()
 
     again = WorkspaceStore.migrate(original.path)
-    assert again.previous_version == again.current_version == 2 and again.backup is None
+    assert again.previous_version == again.current_version == 3 and again.backup is None
 
 
 def test_failed_migration_leaves_version_and_data_unchanged(
@@ -451,12 +462,7 @@ def test_failed_migration_leaves_version_and_data_unchanged(
     original = WorkspaceStore.create(tmp_path / "v1.sqlite", journal_mode="delete")
     original.import_library(sample_library)
     with closing(sqlite3.connect(original.path, isolation_level=None)) as db:
-        db.execute("DROP TRIGGER operation_receipts_immutable_update")
-        db.execute("DROP TRIGGER operation_receipts_immutable_delete")
-        db.execute("DROP TRIGGER operation_receipts_match_book")
-        db.execute("DROP TABLE operation_receipts")
-        db.execute("DELETE FROM schema_migrations WHERE version = 2")
-        db.execute("PRAGMA user_version = 1")
+        _downgrade_to_v1(db)
         # A stray table blocks migration and must remain untouched after rollback.
         db.execute("CREATE TABLE operation_receipts (x INTEGER)")
     backup = tmp_path / "before-failed.sqlite"
@@ -672,23 +678,18 @@ def test_migration_default_backup_record_and_backup_verification(
     original = WorkspaceStore.create(tmp_path / "legacy.sqlite", journal_mode="delete")
     original.import_library(sample_library)
     with closing(sqlite3.connect(original.path, isolation_level=None)) as db:
-        db.execute("DROP TRIGGER operation_receipts_immutable_update")
-        db.execute("DROP TRIGGER operation_receipts_immutable_delete")
-        db.execute("DROP TRIGGER operation_receipts_match_book")
-        db.execute("DROP TABLE operation_receipts")
-        db.execute("DELETE FROM schema_migrations WHERE version = 2")
-        db.execute("PRAGMA user_version = 1")
+        _downgrade_to_v1(db)
     result = WorkspaceStore.migrate(original.path)
     assert result.backup is not None
     assert result.backup.name == "legacy.sqlite.v1.backup.sqlite"
     with closing(sqlite3.connect(result.backup, isolation_level=None)) as db:
         assert db.execute("PRAGMA user_version").fetchone() == (1,)
-    assert WorkspaceStore.migrate(result.backup).current_version == 2
+    assert WorkspaceStore.migrate(result.backup).current_version == 3
     opened = WorkspaceStore(result.backup)
     assert opened.export_library() == sample_library
-    assert result.current_version == 2
+    assert result.current_version == 3
     again = WorkspaceStore.migrate(original.path)
-    assert again.backup is None and again.previous_version == 2
+    assert again.backup is None and again.previous_version == 3
 
 
 def test_cli_migrate_reports_noop_and_upgrade(
@@ -696,7 +697,7 @@ def test_cli_migrate_reports_noop_and_upgrade(
 ) -> None:
     store, _, _, _ = setup
     assert main(["workspace", "migrate", str(store.path)]) == 0
-    assert "已是最新版本：2" in capsys.readouterr().out
+    assert "已是最新版本：3" in capsys.readouterr().out
 
 
 def test_stored_receipt_rejects_wrong_history_linkage(

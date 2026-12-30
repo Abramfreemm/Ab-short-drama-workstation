@@ -71,6 +71,7 @@ def main() -> None:
                 "docs/SERVICE.md",
                 "docs/DATABASE.md",
                 "docs/SQLITE_WORKBENCH.md",
+                "docs/READ_VIEWS.md",
                 "docs/style-palette.svg",
                 "tests/fixtures/visual.md",
                 "tests/fixtures/grading.md",

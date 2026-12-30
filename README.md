@@ -6,7 +6,7 @@
 
 A local-first Python engine for short drama pre-production. Trace shots back to the script, review changes, and export production plans without sending your screenplay to a model.
 
-**当前版本 0.6.2** 在[工作台统一业务服务](docs/SERVICE.md)和 [5B.1 SQLite 工作区](docs/DATABASE.md)之上交付 [5B.2 SQLite 事务提交与幂等回执](docs/SQLITE_WORKBENCH.md)：同一套预览规则现在可用本地数据库条件提交，支持操作编号重放、迁移与恢复新实例。目前交付 Python API 和 `jiang` 命令行，不是 Windows 桌面安装程序。独立工作台、内置 Agent 面板、外部 MCP 工具与可选 DSH 插件是[后续架构](docs/WORKSTATION.md)，尚未上线。已有终端权限的 Agent 可以像开发者一样调用 CLI，这不等于原生适配。
+**当前版本 0.6.3** 在[工作台统一业务服务](docs/SERVICE.md)、[5B.1 SQLite 工作区](docs/DATABASE.md)和 [5B.2 SQLite 事务提交](docs/SQLITE_WORKBENCH.md)之上交付 [5B.3 SQLite 单镜投影](docs/READ_VIEWS.md)：单镜查询可命中可重建投影，历史重放仍是唯一权威，投影缺失或损坏自动回退。目前交付 Python API 和 `jiang` 命令行，不是 Windows 桌面安装程序。独立工作台、内置 Agent 面板、外部 MCP 工具与可选 DSH 插件是[后续架构](docs/WORKSTATION.md)，尚未上线。已有终端权限的 Agent 可以像开发者一样调用 CLI，这不等于原生适配。
 
 ## 快速开始
 
@@ -71,9 +71,11 @@ jiang director sheet output/studio/letter.director.json --shot 6 --subject liste
 jiang workspace workbench preview --project-id <项目ID> --book-id <导演本ID> output/studio/workspace.sqlite --sheet output/studio/first.json --markdown -o output/studio/sqlite-review.json
 jiang workspace workbench apply --project-id <项目ID> --book-id <导演本ID> output/studio/workspace.sqlite --preview output/studio/sqlite-review.json --operation-id first-listener-0001
 jiang workspace workbench receipt --project-id <项目ID> --book-id <导演本ID> output/studio/workspace.sqlite --operation-id first-listener-0001
+jiang workspace workbench index --project-id <项目ID> --book-id <导演本ID> output/studio/workspace.sqlite
+jiang workspace info output/studio/workspace.sqlite
 ```
 
-数据库版修订提交、幂等回执、旧工作区迁移与恢复实例隔离见[SQLite 事务提交说明](docs/SQLITE_WORKBENCH.md)。原 5A `workbench` 文件模式保持不变；完整的字段、Python 入口和备份恢复见[SQLite 工作区说明](docs/DATABASE.md)。
+数据库版修订提交、幂等回执、旧工作区迁移与恢复实例隔离见[SQLite 事务提交说明](docs/SQLITE_WORKBENCH.md)；单镜投影的构建、清除、失效规则和测量见[SQLite 单镜投影](docs/READ_VIEWS.md)。原 5A `workbench` 文件模式保持不变；完整的字段、Python 入口和备份恢复见[SQLite 工作区说明](docs/DATABASE.md)。
 
 ## 看一次听者反应镜
 
@@ -129,6 +131,7 @@ jiang style palette output/photo-b.json -o output/visual-colors.svg
 | 在本机预览、确认并提交当前项目的变更 | [统一业务服务](docs/SERVICE.md) |
 | 建立 SQLite 工作区，导入、导出、核验和备份 | [本地 SQLite 工作区](docs/DATABASE.md) |
 | 在 SQLite 工作区预览、确认提交并按操作编号恢复回执 | [SQLite 事务提交](docs/SQLITE_WORKBENCH.md) |
+| 构建、清除可重建的单镜投影并观察体积与延迟 | [SQLite 单镜投影](docs/READ_VIEWS.md) |
 
 `--strict` 检查相应计划的逻辑阻断，并不证明图片和声音已就绪。程序不会自动上传剧本、提交付费任务或渲染成片。规则建议不替代导演判断，扫描件 OCR 不在本版范围内。
 

@@ -6,6 +6,12 @@
 
 后续里程碑和完成标准见[路线图](docs/ROADMAP.md)。
 
+## 0.6.3 · 2026-12-30 · SQLite 单镜投影与可失效索引
+
+- [第五部分 B.3](docs/READ_VIEWS.md)：SQLite 结构升至 v3，新增 `shot_projections` 派生表。`SqliteWorkbench.shot` 可在当前导演版本、规则版本和投影版本均匹配时直接读取经过字段核验的单镜 `ShotView`；投影缺失、过期或损坏则回退到完整 3F 重放。`shot` 本身不写库。
+- 新增 `SqliteWorkbench.build_index` / `index_status` / `clear_index` 和 `workspace workbench index`（支持 `--force` 与 `--clear`）。提交修订在同一事务中清除该导演本投影；旧版本行不会命中当前版本。`workspace info` 报告投影条数与数据文件字节数；`verify` 核对投影内容。
+- v1/v2 工作区通过 `workspace migrate` 升级到 v3，恢复流程也会升级旧备份；不新增运行依赖或公开 JSON 契约。实测 18/216/1,008 镜及 V32 历史的查询收益见文档。5B.4 的离线任务与媒体、4F 导演方案整合仍待开发。
+
 ## 0.6.2 · 2026-12-29 · SQLite 事务提交与幂等回执
 
 - [第五部分 B.2](docs/SQLITE_WORKBENCH.md)：新增 `SqliteWorkbench` 与 `workspace workbench`（`shot` / `preview` / `apply` / `receipt`）。共用 5A 单镜视图、预览影响与回执规则；数据库事务内条件更新版本头、追加导演修订并写入持久化回执，支持同一操作编号同请求重放、异请求拒绝。已恢复的新实例和旧预览失效。

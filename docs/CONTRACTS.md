@@ -26,9 +26,13 @@
 
 `SqliteWorkbench` 复用 0.6.0 的 `ShotView`、`ChangePreview` 与 `CommitReceipt`，新应用层不改变其结构。数据库结构升至 v2，新增 `operation_receipts` 与 `schema_migrations` 的版本 2 记录；它不是新的 JSON 导出格式。操作编号、工作区实例与请求摘要由应用层校验，回执内容必须与修订记录和历史版本链一致，迁移前备份仍保留旧结构版本供 `restore` 升级。迁移校验值与业务历史摘要是不同概念。
 
+## 0.6.3 SQLite 单镜投影（不新增公开 JSON 契约）
+
+`shot_projections` 保存的仍是原 [ShotView 1.0](../schemas/workbench-shot.schema.json) JSON，但它是可按当前导演版本重建的派生缓存，不是新的导出契约，也不能作为修订或审批依据。索引键包含导演本、版本头、规则版本、投影版本与镜号；`verify` 核对投影内容与当前导演版本链的对应关系。构建或清除投影不会修改 `ShotView` 结构。数据库结构升至 v3，新增 `schema_migrations` 的版本 3 记录。见[SQLite 单镜投影](READ_VIEWS.md)。
+
 ## 0.6.1 本地工作区（不新增公开 JSON 契约）
 
-[SQLite 工作区](DATABASE.md)有独立的数据库结构版本（`PRAGMA user_version = 1` 和应用标识 `JTDB`），不是新的 JSON 导出格式。项目输入与导演本仍分别使用原 [项目库](MIGRATION.md) 与 [导演本](../schemas/director-book.schema.json) 1.0 契约；导出时从数据库重新构造对象并完整校验。数据库迁移摘要与业务历史摘要是不同概念，不能用 Schema 校验代替版本重放。
+[SQLite 工作区](DATABASE.md)有独立的数据库结构版本（当前 `PRAGMA user_version = 3` 和应用标识 `JTDB`），不是新的 JSON 导出格式。项目输入与导演本仍分别使用原 [项目库](MIGRATION.md) 与 [导演本](../schemas/director-book.schema.json) 1.0 契约；导出时从数据库重新构造对象并完整校验。数据库迁移摘要与业务历史摘要是不同概念，不能用 Schema 校验代替版本重放。
 
 ## 0.6.0 工作台单镜与确认提交
 

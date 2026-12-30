@@ -1,7 +1,8 @@
-"""Local SQLite workspace: current project inputs and append-only director journals.
+"""Local SQLite workspace: project inputs, director journals and derived shot views.
 
 The database is an explicit file controlled by one local user. It is not a service,
-a cache of the JSON project library, or a hidden second source of truth.
+a cache of the JSON project library, or a hidden second source of truth. Shot
+projections are derived, rebuildable data and never replace full director replay.
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ from jiang_theatre.security import (
 from jiang_theatre.storage.models import Project, ProjectLibrary
 
 APPLICATION_ID = int.from_bytes(b"JTDB", "big")
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 JournalMode = Literal["auto", "wal", "delete"]
 _MIN_SQLITE = (3, 37, 0)
 _WAL_SQLITE = (3, 51, 3)
@@ -148,6 +149,19 @@ _MIGRATION_2 = (
         BEGIN SELECT RAISE(ABORT, '操作回执不可删除'); END""",
 )
 
+_MIGRATION_3 = (
+    """CREATE TABLE shot_projections (
+        book_id TEXT NOT NULL REFERENCES director_books(book_id),
+        head TEXT NOT NULL CHECK(length(head) = 64 AND head NOT GLOB '*[^0-9a-f]*'),
+        rules_version TEXT NOT NULL CHECK(length(rules_version) BETWEEN 1 AND 64),
+        projection_version TEXT NOT NULL CHECK(length(projection_version) BETWEEN 1 AND 64),
+        shot_id INTEGER NOT NULL CHECK(shot_id >= 1),
+        payload TEXT NOT NULL,
+        PRIMARY KEY(book_id, head, rules_version, projection_version, shot_id),
+        FOREIGN KEY(book_id, head) REFERENCES director_versions(book_id, head)
+    ) STRICT""",
+)
+
 _OPERATION_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 
 
@@ -161,7 +175,11 @@ class _Migration:
         return digest("\n".join(self.statements))
 
 
-_MIGRATIONS = (_Migration(1, _MIGRATION_1), _Migration(2, _MIGRATION_2))
+_MIGRATIONS = (
+    _Migration(1, _MIGRATION_1),
+    _Migration(2, _MIGRATION_2),
+    _Migration(3, _MIGRATION_3),
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -171,6 +189,8 @@ class WorkspaceInfo:
     book_count: int
     journal_mode: str
     schema_version: int
+    projection_count: int = 0
+    file_bytes: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -193,6 +213,31 @@ class OperationRecord:
     revision: int
     head: str
     receipt_json: str
+
+
+@dataclass(frozen=True, slots=True)
+class ProjectionHit:
+    book_id: str
+    head: str
+    revision: int
+    rules_version: str
+    projection_version: str
+    shot_id: int
+    payload: str
+
+
+@dataclass(frozen=True, slots=True)
+class ProjectionStatus:
+    book_id: str
+    head: str
+    revision: int
+    rules_version: str
+    projection_version: str
+    current_shots: int
+    current_bytes: int
+    stale_shots: int
+    min_shot_id: int | None = None
+    max_shot_id: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -796,6 +841,49 @@ def _verify_operations(db: sqlite3.Connection) -> None:
             raise ValueError("操作回执内容与版本链不一致")
 
 
+def _verify_projections(db: sqlite3.Connection) -> None:
+    rows = db.execute(
+        """SELECT sp.book_id, sp.head, sp.rules_version, sp.projection_version,
+            sp.shot_id, sp.payload, b.rules_version AS book_rules,
+            b.project_id AS project_id, v.revision AS version_revision
+            FROM shot_projections sp
+            JOIN director_books b ON b.book_id = sp.book_id
+            JOIN director_versions v ON v.book_id = sp.book_id AND v.head = sp.head"""
+    ).fetchall()
+    for row in rows:
+        if row["book_rules"] != row["rules_version"]:
+            raise ValueError("单镜投影与导演本的规则版本不一致")
+        if not isinstance(row["payload"], str):
+            raise ValueError("单镜投影内容损坏")
+        try:
+            payload = parse_json(row["payload"])
+        except ValueError:
+            raise ValueError("单镜投影内容损坏") from None
+        shot = payload.get("shot") if isinstance(payload, dict) else None
+        if (
+            not isinstance(payload, dict)
+            or payload.get("kind") != "jiang-theatre-workbench-shot"
+            or payload.get("schema_version") != "1.0"
+            or payload.get("project") != row["project_id"]
+            or payload.get("head") != row["head"]
+            or payload.get("revision") != row["version_revision"]
+            or not isinstance(shot, dict)
+            or shot.get("shot_id") != row["shot_id"]
+        ):
+            raise ValueError("单镜投影内容与索引键不一致")
+
+
+def _linked_pointer(db: sqlite3.Connection, project_id: str, book_id: str) -> sqlite3.Row | None:
+    row: sqlite3.Row | None = db.execute(
+        """SELECT b.revision, b.head, b.rules_version, b.input_id AS book_input,
+            p.input_id AS project_input
+            FROM director_books b JOIN projects p ON p.project_id = b.project_id
+            WHERE b.book_id = ? AND b.project_id = ?""",
+        (book_id, project_id),
+    ).fetchone()
+    return row
+
+
 class WorkspaceStore:
     """Open a validated local SQLite workspace by explicit path. No ambient state."""
 
@@ -846,15 +934,27 @@ class WorkspaceStore:
                 ).fetchone()
                 project_count = db.execute("SELECT COUNT(*) FROM projects").fetchone()
                 book_count = db.execute("SELECT COUNT(*) FROM director_books").fetchone()
+                projection_count = db.execute("SELECT COUNT(*) FROM shot_projections").fetchone()
             mode = (db.execute("PRAGMA journal_mode").fetchone() or (None,))[0]
-        if instance is None or project_count is None or book_count is None:
+        if (
+            instance is None
+            or project_count is None
+            or book_count is None
+            or projection_count is None
+        ):
             raise ValueError("工作区记录损坏")
+        file_bytes = self.path.stat().st_size
+        wal = self.path.with_name(self.path.name + "-wal")
+        with suppress(FileNotFoundError):
+            file_bytes += wal.stat().st_size
         return WorkspaceInfo(
             instance_id=instance[0],
             project_count=project_count[0],
             book_count=book_count[0],
             journal_mode=str(mode),
             schema_version=SCHEMA_VERSION,
+            projection_count=projection_count[0],
+            file_bytes=file_bytes,
         )
 
     def projects(self) -> tuple[Project, ...]:
@@ -1040,6 +1140,155 @@ class WorkspaceStore:
                 book=book,
             )
 
+    def load_projection(
+        self, project_id: str, book_id: str, shot_id: int, projection_version: str
+    ) -> ProjectionHit | None:
+        if not _is_hex(project_id, 32) or not _is_hex(book_id, 64):
+            raise ValueError("项目 ID 或导演本 ID 无效")
+        if type(shot_id) is not int or shot_id < 1 or not isinstance(projection_version, str):
+            raise ValueError("单镜投影请求无效")
+        if not 1 <= len(projection_version) <= 64:
+            raise ValueError("单镜投影版本无效")
+        with self._connection() as db, _read(db):
+            row = db.execute(
+                """SELECT b.head, b.revision, b.rules_version, sp.payload
+                    FROM director_books b
+                    JOIN projects p ON p.project_id = b.project_id
+                    JOIN shot_projections sp ON sp.book_id = b.book_id
+                        AND sp.head = b.head AND sp.rules_version = b.rules_version
+                        AND sp.projection_version = ? AND sp.shot_id = ?
+                    WHERE b.book_id = ? AND b.project_id = ? AND b.input_id = p.input_id""",
+                (projection_version, shot_id, book_id, project_id),
+            ).fetchone()
+            if row is None:
+                return None
+            return ProjectionHit(
+                book_id=book_id,
+                head=row["head"],
+                revision=row["revision"],
+                rules_version=row["rules_version"],
+                projection_version=projection_version,
+                shot_id=shot_id,
+                payload=row["payload"],
+            )
+
+    def projection_status(
+        self, project_id: str, book_id: str, projection_version: str
+    ) -> ProjectionStatus:
+        if not _is_hex(project_id, 32) or not _is_hex(book_id, 64):
+            raise ValueError("项目 ID 或导演本 ID 无效")
+        if not isinstance(projection_version, str) or not 1 <= len(projection_version) <= 64:
+            raise ValueError("单镜投影版本无效")
+        with self._connection() as db, _read(db):
+            pointer = _linked_pointer(db, project_id, book_id)
+            if pointer is None:
+                raise ValueError("该导演本未关联指定项目")
+            if pointer["book_input"] != pointer["project_input"]:
+                raise ValueError("导演本关联的输入版本与项目当前输入不同")
+            current = db.execute(
+                """SELECT COUNT(*), COALESCE(SUM(length(CAST(payload AS BLOB))), 0),
+                        MIN(shot_id), MAX(shot_id)
+                    FROM shot_projections WHERE book_id = ? AND head = ?
+                        AND rules_version = ? AND projection_version = ?""",
+                (book_id, pointer["head"], pointer["rules_version"], projection_version),
+            ).fetchone()
+            total = db.execute(
+                "SELECT COUNT(*) FROM shot_projections WHERE book_id = ?", (book_id,)
+            ).fetchone()
+            if current is None or total is None:
+                raise ValueError("单镜投影记录损坏")
+            current_shots = current[0]
+            total_shots = total[0]
+            return ProjectionStatus(
+                book_id=book_id,
+                head=pointer["head"],
+                revision=pointer["revision"],
+                rules_version=pointer["rules_version"],
+                projection_version=projection_version,
+                current_shots=current_shots,
+                current_bytes=current[1],
+                stale_shots=max(0, total_shots - current_shots),
+                min_shot_id=current[2],
+                max_shot_id=current[3],
+            )
+
+    def replace_projections(
+        self,
+        project_id: str,
+        book_id: str,
+        *,
+        head: str,
+        rules_version: str,
+        projection_version: str,
+        rows: tuple[tuple[int, str], ...],
+    ) -> ProjectionStatus:
+        if not _is_hex(project_id, 32) or not _is_hex(book_id, 64) or not _is_hex(head, 64):
+            raise ValueError("项目、导演本或版本头无效")
+        if not isinstance(rules_version, str) or not 1 <= len(rules_version) <= 64:
+            raise ValueError("规则版本无效")
+        if not isinstance(projection_version, str) or not 1 <= len(projection_version) <= 64:
+            raise ValueError("单镜投影版本无效")
+        if not rows or [shot for shot, _ in rows] != list(range(1, len(rows) + 1)):
+            raise ValueError("单镜投影镜头编号必须从 1 连续且非空")
+        if any(not isinstance(payload, str) or not payload for _, payload in rows):
+            raise ValueError("单镜投影内容不能为空")
+        with self._connection() as db, _write(db):
+            pointer = _linked_pointer(db, project_id, book_id)
+            if pointer is None:
+                raise ValueError("该导演本未关联指定项目")
+            if pointer["book_input"] != pointer["project_input"]:
+                raise ValueError("项目输入已改变，请重新构建投影")
+            if pointer["head"] != head or pointer["rules_version"] != rules_version:
+                raise ValueError("导演本已改变，请重新构建投影")
+            for shot_id, payload in rows:
+                try:
+                    parsed = parse_json(payload)
+                except ValueError:
+                    raise ValueError("单镜投影内容无效") from None
+                shot = parsed.get("shot") if isinstance(parsed, dict) else None
+                if (
+                    not isinstance(parsed, dict)
+                    or parsed.get("kind") != "jiang-theatre-workbench-shot"
+                    or parsed.get("project") != project_id
+                    or parsed.get("head") != head
+                    or parsed.get("revision") != pointer["revision"]
+                    or not isinstance(shot, dict)
+                    or shot.get("shot_id") != shot_id
+                ):
+                    raise ValueError("单镜投影内容与项目、版本头或镜号不一致")
+            db.execute("DELETE FROM shot_projections WHERE book_id = ?", (book_id,))
+            for shot_id, payload in rows:
+                db.execute(
+                    """INSERT INTO shot_projections(book_id, head, rules_version,
+                        projection_version, shot_id, payload) VALUES(?, ?, ?, ?, ?, ?)""",
+                    (book_id, head, rules_version, projection_version, shot_id, payload),
+                )
+            total_bytes = sum(len(payload.encode("utf-8")) for _, payload in rows)
+            return ProjectionStatus(
+                book_id=book_id,
+                head=head,
+                revision=pointer["revision"],
+                rules_version=rules_version,
+                projection_version=projection_version,
+                current_shots=len(rows),
+                current_bytes=total_bytes,
+                stale_shots=0,
+                min_shot_id=1,
+                max_shot_id=len(rows),
+            )
+
+    def clear_projections(self, project_id: str, book_id: str) -> int:
+        if not _is_hex(project_id, 32) or not _is_hex(book_id, 64):
+            raise ValueError("项目 ID 或导演本 ID 无效")
+        with self._connection() as db, _write(db):
+            pointer = _linked_pointer(db, project_id, book_id)
+            if pointer is None:
+                raise ValueError("该导演本未关联指定项目")
+            deleted = db.execute(
+                "DELETE FROM shot_projections WHERE book_id = ?", (book_id,)
+            ).rowcount
+            return int(deleted)
+
     def find_operation(self, project_id: str, operation_id: str) -> OperationRecord | None:
         if not _is_hex(project_id, 32):
             raise ValueError("项目 ID 无效")
@@ -1155,6 +1404,7 @@ class WorkspaceStore:
             )
             if updated.rowcount != 1:
                 raise ValueError("导演本已被其他提交修改，请重新预览")
+            db.execute("DELETE FROM shot_projections WHERE book_id = ?", (book_id,))
             db.execute(
                 """INSERT INTO operation_receipts(instance_id, project_id, operation_id,
                     book_id, request_digest, review_id, previous_revision, previous_head,
@@ -1185,6 +1435,7 @@ class WorkspaceStore:
                 raise ValueError("工作区数据库外键检查未通过")
             _verify_core_data(db)
             _verify_operations(db)
+            _verify_projections(db)
 
     def backup(self, destination: str | Path) -> Path:
         self.verify()
@@ -1245,6 +1496,8 @@ class WorkspaceStore:
                 _verify_core_data(source_db)
                 if source_version >= 2:
                     _verify_operations(source_db)
+                if source_version >= 3:
+                    _verify_projections(source_db)
             target_db = _open_raw(temporary, "rw")
             source_db.backup(target_db, pages=64)
             source_db.close()
@@ -1324,6 +1577,8 @@ class WorkspaceStore:
                 _verify_core_data(db)
                 if version >= 2:
                     _verify_operations(db)
+                if version >= 3:
+                    _verify_projections(db)
                 _snapshot_from_path(source_path, backup_target)
                 _verify_snapshot(backup_target, version)
                 for migration in _MIGRATIONS:
@@ -1397,6 +1652,8 @@ def _verify_snapshot(target: Path, expected_version: int) -> None:
             _verify_core_data(db)
             if actual >= 2:
                 _verify_operations(db)
+            if actual >= 3:
+                _verify_projections(db)
     finally:
         db.close()
 
