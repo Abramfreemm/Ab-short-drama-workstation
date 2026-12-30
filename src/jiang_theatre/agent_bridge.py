@@ -148,9 +148,11 @@ def _terminate_process_tree(process: subprocess.Popen[bytes]) -> None:
     else:
         with suppress(ProcessLookupError, AttributeError):
             # POSIX only; guarded so Windows static type checkers stay happy.
-            if hasattr(os, "getpgid"):
-                os.killpg(os.getpgid(process.pid), signal.SIGTERM)  # type: ignore[attr-defined]
-        time.sleep(0.05)
+            killer = getattr(os, "killpg", None)
+            getter = getattr(os, "getpgid", None)
+            if killer is not None and getter is not None:
+                killer(getter(process.pid), signal.SIGTERM)
+            time.sleep(0.05)
     with suppress(OSError):
         process.kill()
     with suppress(subprocess.TimeoutExpired):
