@@ -9,7 +9,9 @@ from __future__ import annotations
 import json
 import os
 import secrets
+import threading
 from dataclasses import asdict
+from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from ipaddress import ip_address
 from pathlib import Path
@@ -79,6 +81,36 @@ def _project_view(project: Any) -> dict[str, Any]:
     }
 
 
+def _history_entry(book: Any, number: int) -> dict[str, Any]:
+    if number == 1:
+        return {
+            "revision": 1,
+            "head": book.base_digest,
+            "action": "基线",
+            "reason": "",
+            "shot_count": len(book.at(1).shots),
+        }
+    record = book.history[number - 2]
+    sheet = record.sheet
+    if sheet.shots:
+        action = f"调整 C{sheet.shots[0].shot_id}"
+    elif sheet.lock:
+        action = f"锁定 C{sheet.lock[0]}"
+    elif sheet.unlock:
+        action = f"解锁 C{sheet.unlock[0]}"
+    elif sheet.restore is not None:
+        action = f"恢复 V{sheet.restore}"
+    else:
+        action = "修订"
+    return {
+        "revision": number,
+        "head": record.head,
+        "action": action,
+        "reason": sheet.reason,
+        "shot_count": len(book.at(number).shots),
+    }
+
+
 class _Handler(BaseHTTPRequestHandler):
     server: _ApiHTTPServer
     server_version = "JiangTheatre"
@@ -107,6 +139,51 @@ class _Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
         self.close_connection = True
+
+    def _send_bytes(self, status: int, body: bytes, content_type: str) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header(
+            "Content-Security-Policy",
+            "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+        )
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        self.wfile.write(body)
+        self.close_connection = True
+
+    def _guard_static(self) -> None:
+        app = self.server.app
+        if self.headers.get("Host") not in app.host_headers:
+            raise ApiError(403, "host_forbidden", "Host 不在允许的本机地址")
+
+    def _static_route(self, method: str) -> tuple[int, dict[str, str] | None] | None:
+        parsed = urlsplit(self.path)
+        path = unquote(parsed.path)
+        if method != "GET":
+            return None
+        if path in ("/", "/app"):
+            return 200, {"asset": "index.html"}
+        if path in ("/assets/app.js", "/assets/app.css", "/assets/login.js"):
+            return 200, {"asset": path.rsplit("/", 1)[1]}
+        if path.startswith("/assets/"):
+            raise ApiError(404, "not_found", "未知静态资源")
+        return None
+
+    def _static_asset(self) -> None:
+        route = self._static_route("GET")
+        if route is None:
+            raise ApiError(404, "not_found", "未知静态资源")
+        details = route[1]
+        if details is None:
+            raise ApiError(404, "not_found", "未知静态资源")
+        asset = details["asset"]
+        status, body, content_type = self.server.app.static_asset(asset)
+        self._send_bytes(status, body, content_type)
 
     def _fail(self, error: ApiError) -> None:
         self._send_json(
@@ -173,8 +250,50 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _dispatch(self, method: str) -> None:
         self._body_consumed = False
+        self._session_authenticated = False
         try:
-            self._guard()
+            if self.headers.get("Host") not in self.server.app.host_headers:
+                raise ApiError(403, "host_forbidden", "Host 不在允许的本机地址")
+            parsed = urlsplit(self.path).path
+            if self.server.app.web and not (method == "GET" or method == "POST"):
+                raise ApiError(405, "method_not_allowed", "不支持该 HTTP 方法")
+            if self.server.app.web and parsed == "/assets/login.js" and method == "GET":
+                if self.headers.get("Host") not in self.server.app.host_headers:
+                    raise ApiError(403, "host_forbidden", "Host 不在允许的本机地址")
+                status, body, content_type = self.server.app.static_asset("login.js")
+                self._send_bytes(status, body, content_type)
+                return
+            if self.server.app.web and parsed in (
+                "/",
+                "/app",
+                "/assets/app.js",
+                "/assets/app.css",
+            ):
+                if self.headers.get("Host") not in self.server.app.host_headers:
+                    raise ApiError(403, "host_forbidden", "Host 不在允许的本机地址")
+                if self.server.app.authenticate_session(self):
+                    self._static_asset()
+                    return
+                if parsed in ("/", "/app"):
+                    self._send_bytes(200, self.server.app.login_page(), "text/html; charset=utf-8")
+                    return
+                raise ApiError(401, "authentication_required", "需要本机会话令牌")
+            if self.server.app.web and parsed == "/favicon.ico":
+                self._send_bytes(204, b"", "image/x-icon")
+                return
+            if self.server.app.web and parsed.startswith("/assets/"):
+                raise ApiError(404, "not_found", "未知静态资源")
+            if self.server.app.web and parsed == "/v1/session" and method == "POST":
+                self._session_login()
+                return
+            session_authenticated = self.server.app.authenticate_session(self)
+            self._session_authenticated = session_authenticated
+            if not session_authenticated:
+                self._guard()
+            if self.headers.get("Host") not in self.server.app.host_headers:
+                raise ApiError(403, "host_forbidden", "Host 不在允许的本机地址")
+            if self.server.app.web and parsed.startswith("/v1/session"):
+                raise ApiError(404, "not_found", "未知接口")
             status, payload = self._route(method)
         except ApiError as error:
             self._discard_body(method)
@@ -209,6 +328,44 @@ class _Handler(BaseHTTPRequestHandler):
         else:
             self._send_json(status, payload)
 
+    def _session_login(self) -> None:
+        app = self.server.app
+        if self.headers.get("Host") not in app.host_headers:
+            raise ApiError(403, "host_forbidden", "Host 不在允许的本机地址")
+        content_type = self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
+        if content_type != "text/plain":
+            raise ApiError(415, "unsupported_media_type", "会话登录请求格式无效")
+        length_text = self.headers.get("Content-Length")
+        try:
+            length = int(length_text) if length_text is not None else -1
+        except ValueError:
+            length = -1
+        if not 0 < length <= 256:
+            raise ApiError(400, "invalid_request", "会话令牌长度无效")
+        raw = self.rfile.read(length)
+        if not raw:
+            raise ApiError(400, "invalid_request", "会话令牌为空")
+        try:
+            token = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            raise ApiError(400, "invalid_request", "会话令牌无效") from None
+        if (
+            not isinstance(token, str)
+            or not app.web_token
+            or not secrets.compare_digest(token, app.web_token)
+        ):
+            raise ApiError(401, "authentication_failed", "本机会话令牌无效")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Set-Cookie", app._session_cookie(token))
+        payload = json.dumps({"ok": True}, separators=(",", ":")).encode("utf-8")
+        self.send_header("Content-Length", str(len(payload)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        self.wfile.write(payload)
+        self.close_connection = True
+
     def do_GET(self) -> None:
         self._dispatch("GET")
 
@@ -232,12 +389,21 @@ class _Handler(BaseHTTPRequestHandler):
             raise ApiError(400, "invalid_path", "请求路径无效")
         segments = [part for part in path.split("/") if part]
         query = parse_qs(parsed.query, keep_blank_values=True)
+        if method == "POST" and segments == ["v1", "projects"]:
+            raise ApiError(405, "method_not_allowed", "不支持该 HTTP 方法")
         if method == "GET" and segments == ["v1", "health"]:
             return 200, {"ok": True, "version": __version__}
         if method == "GET" and segments == ["v1", "workspace"]:
             return 200, asdict(app.store.info())
         if method == "GET" and segments == ["v1", "projects"]:
             return 200, {"projects": [_project_view(p) for p in app.store.projects()]}
+        if method == "GET" and len(segments) == 3 and segments[:2] == ["v1", "projects"]:
+            project_id = segments[2]
+            if not _is_lower_hex(project_id, 32):
+                raise ApiError(400, "invalid_project", "项目 ID 无效")
+            library = app.store.export_library(project_id=project_id)
+            project = library.get(project_id)
+            return 200, {"project": project.model_dump(mode="json")}
         if (
             method == "GET"
             and len(segments) == 4
@@ -249,11 +415,50 @@ class _Handler(BaseHTTPRequestHandler):
                 raise ApiError(400, "invalid_project", "项目 ID 无效")
             books = app.store.books(project_id=project_id)
             return 200, {"books": [asdict(book) for book in books]}
+        if (
+            len(segments) == 7
+            and segments[:2] == ["v1", "projects"]
+            and segments[3] == "books"
+            and segments[5] == "shots"
+            and method == "GET"
+        ):
+            project_id, book_id = segments[2], segments[4]
+            try:
+                shot_id = int(segments[6])
+            except ValueError:
+                raise ApiError(400, "invalid_shot", "镜头编号无效") from None
+            view = SqliteWorkbench(app.store, project_id, book_id).shot(shot_id)
+            return 200, view.model_dump(mode="json", exclude_none=True)
         if len(segments) == 6 and segments[:2] == ["v1", "projects"] and segments[3] == "books":
             project_id, book_id = segments[2], segments[4]
+            if segments[5] in ("history", "export") and method != "GET":
+                raise ApiError(405, "method_not_allowed", "不支持该 HTTP 方法")
+            if segments[5] == "history" and method == "GET":
+                if not _is_lower_hex(project_id, 32) or not _is_lower_hex(book_id, 64):
+                    raise ApiError(400, "invalid_request", "项目或导演本 ID 无效")
+                linked = app.store.linked_book(project_id, book_id)
+                book = linked.book
+                return 200, {
+                    "project_id": project_id,
+                    "book_id": book_id,
+                    "revision": book.revision,
+                    "head": book.head,
+                    "shot_count": len(book.current.shots),
+                    "entries": [
+                        _history_entry(book, number) for number in range(1, book.revision + 1)
+                    ],
+                }
+            if segments[5] == "export" and method == "GET":
+                if not _is_lower_hex(project_id, 32) or not _is_lower_hex(book_id, 64):
+                    raise ApiError(400, "invalid_request", "项目或导演本 ID 无效")
+                return 200, app.store.linked_book(project_id, book_id).book.model_dump(
+                    mode="json", exclude_none=True
+                )
             if segments[5] == "previews" and method == "POST":
                 body = self._json_body()
                 sheet = DirectorSheet.model_validate(body)
+                if not _is_lower_hex(project_id, 32) or not _is_lower_hex(book_id, 64):
+                    raise ApiError(400, "invalid_request", "项目或导演本 ID 无效")
                 review = SqliteWorkbench(app.store, project_id, book_id).preview(sheet)
                 return 200, review.model_dump(mode="json", exclude_none=True)
             if segments[5] == "apply" and method == "POST":
@@ -265,21 +470,16 @@ class _Handler(BaseHTTPRequestHandler):
                 if not isinstance(preview_payload, dict) or not isinstance(operation_id, str):
                     raise ApiError(400, "invalid_request", "需要 preview 对象与 operation_id")
                 preview = ChangePreview.model_validate(preview_payload)
-                service = SqliteWorkbench(app.store, project_id, book_id, confirm=app.confirm)
+                if app.web and getattr(self, "_session_authenticated", False):
+                    if body.get("confirm_review") != preview.review_id:
+                        raise ApiError(409, "confirmation_required", "请重新预览并确认该版本")
+                    app.new_approval(preview, operation_id)
+                    confirm = app._web_confirm_for_operation(operation_id)
+                else:
+                    confirm = app.confirm
+                service = SqliteWorkbench(app.store, project_id, book_id, confirm=confirm)
                 receipt = service.apply(preview, operation_id=operation_id)
                 return 200, receipt.model_dump(mode="json", exclude_none=True)
-            raise ApiError(404, "not_found", "未知接口")
-        if len(segments) == 7 and segments[:2] == ["v1", "projects"]:
-            project_id, book_id = segments[2], segments[4]
-            if segments[3] != "books":
-                raise ApiError(404, "not_found", "未知接口")
-            if segments[5] == "shots" and method == "GET":
-                try:
-                    shot_id = int(segments[6])
-                except ValueError:
-                    raise ApiError(400, "invalid_shot", "镜头编号无效") from None
-                view = SqliteWorkbench(app.store, project_id, book_id).shot(shot_id)
-                return 200, view.model_dump(mode="json", exclude_none=True)
             raise ApiError(404, "not_found", "未知接口")
         if segments == ["v1", "tasks"]:
             if method == "GET":
@@ -359,6 +559,9 @@ class _ApiHTTPServer(ThreadingHTTPServer):
         self.app = app
         super().__init__(address, _Handler)
 
+    def refuse_pending(self) -> None:
+        self.app.cancel_pending()
+
 
 class LocalApiServer:
     """A single-workspace loopback server; the token is supplied by the host."""
@@ -371,6 +574,8 @@ class LocalApiServer:
         host: str = "127.0.0.1",
         port: int = 8765,
         confirm: Confirm | None = None,
+        web: bool = False,
+        web_token: str | None = None,
     ) -> None:
         if not isinstance(store, WorkspaceStore):
             raise ValueError("需要显式的本地 SQLite 工作区")
@@ -382,10 +587,16 @@ class LocalApiServer:
             raise ValueError("端口无效")
         if confirm is not None and not callable(confirm):
             raise ValueError("确认入口必须是受信的本机回调")
+        if web and (not isinstance(web_token, str) or len(web_token) < 32):
+            raise ValueError("独立工作台需要至少 32 字符的本机会话令牌")
         self.store = store
         self.token = token
+        self.web = web
+        self.web_token = web_token
         self.host = host
         self.confirm = confirm
+        self._pending: dict[str, tuple[str, str]] = {}
+        self._pending_lock = threading.Lock()
         self._httpd = _ApiHTTPServer((host, port), self)
         actual_port = int(self._httpd.server_address[1])
         self.port = actual_port
@@ -397,8 +608,73 @@ class LocalApiServer:
         host = f"[{self.host}]" if ":" in self.host else self.host
         return f"http://{host}:{self.port}"
 
+    def _session_cookie(self, token: str) -> str:
+        return f"jiang_session={token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800"
+
+    def authenticate_session(self, handler: Any) -> bool:
+        if not self.web or not self.web_token:
+            return False
+        cookie = handler.headers.get("Cookie", "")
+        found = ""
+        for part in cookie.split(";"):
+            name, _, value = part.strip().partition("=")
+            if name == "jiang_session":
+                found = value
+        return bool(found) and secrets.compare_digest(found, self.web_token)
+
+    def login_page(self) -> bytes:
+        root = Path(__file__).parent / "workbench_ui"
+        return (root / "login.html").read_bytes()
+
     def serve_forever(self) -> None:
         self._httpd.serve_forever(poll_interval=0.05)
+
+    @staticmethod
+    def _approval_key(preview: ChangePreview, operation_id: str) -> str:
+        material = preview.review_id + "\n" + operation_id
+        return sha256(material.encode("utf-8")).hexdigest()
+
+    def _web_confirm_for_operation(self, operation_id: str) -> Confirm:
+        def confirm(review: ChangePreview) -> str | None:
+            with self._pending_lock:
+                for item_key, (review_id, stored_operation) in self._pending.items():
+                    if stored_operation == operation_id:
+                        if review_id != review.review_id:
+                            return None
+                        del self._pending[item_key]
+                        return review_id
+            return None
+
+        return confirm
+
+    def new_approval(self, preview: ChangePreview, operation_id: str) -> str:
+        if not self.web:
+            raise ValueError("该 API 未启用独立工作台确认")
+        key = self._approval_key(preview, operation_id)
+        with self._pending_lock:
+            if len(self._pending) >= 64:
+                raise ValueError("待确认请求过多，请稍后重试")
+            self._pending[key] = (preview.review_id, operation_id)
+        return key
+
+    def cancel_pending(self) -> None:
+        with self._pending_lock:
+            self._pending.clear()
+
+    def static_asset(self, asset: str) -> tuple[int, bytes, str]:
+        root = Path(__file__).parent / "workbench_ui"
+        files = {
+            "index.html": ("workbench.html", "text/html; charset=utf-8"),
+            "app.js": ("workbench.js", "text/javascript; charset=utf-8"),
+            "app.css": ("workbench.css", "text/css; charset=utf-8"),
+            "login.js": ("login.js", "text/javascript; charset=utf-8"),
+            "login.html": ("login.html", "text/html; charset=utf-8"),
+        }
+        item = files.get(asset)
+        if item is None:
+            raise ApiError(404, "not_found", "未知静态资源")
+        source, content_type = item
+        return 200, (root / source).read_bytes(), content_type
 
     def shutdown(self) -> None:
         self._httpd.shutdown()
@@ -431,6 +707,32 @@ def _serve(args: Any) -> int:
     return 0
 
 
+def _serve_workbench(args: Any) -> int:
+    store = WorkspaceStore(args.workspace)
+    token = read_api_token(args.token_file)
+    web_token = secrets.token_urlsafe(32)
+    server = LocalApiServer(
+        store,
+        token,
+        host=args.host,
+        port=args.port,
+        web=True,
+        web_token=web_token,
+    )
+    # The web route injects an operation-bound one-time confirmation; this
+    # explicit callback only enables that route for this host.
+    server.confirm = lambda review: None
+    print(f"独立工作台：{server.url}/?session={web_token}", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.cancel_pending()
+        server.server_close()
+    return 0
+
+
 def add_api_commands(parser: Any) -> None:
     commands = parser.add_subparsers(dest="action", required=True)
     serve = commands.add_parser("serve", help="启动单工作区、仅回环的本地 HTTP API")
@@ -441,3 +743,11 @@ def add_api_commands(parser: Any) -> None:
         "--token-file", type=Path, help="包含 API 令牌的本地文件；省略时读 JIANG_API_TOKEN"
     )
     serve.set_defaults(handler=_serve)
+    workbench = commands.add_parser("workbench", help="启动带本机网页工作台的只读/确认 API")
+    workbench.add_argument("workspace", type=Path, help="显式 SQLite 工作区文件")
+    workbench.add_argument("--host", choices=["127.0.0.1", "::1"], default="127.0.0.1")
+    workbench.add_argument("--port", type=int, default=8765)
+    workbench.add_argument(
+        "--token-file", type=Path, help="包含 API 令牌的本地文件；省略时读 JIANG_API_TOKEN"
+    )
+    workbench.set_defaults(handler=_serve_workbench)

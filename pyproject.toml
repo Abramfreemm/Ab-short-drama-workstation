@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "jiang-theatre"
-version = "0.9.0"
+version = "0.10.0"
 description = "本地优先、确定性、契约驱动的短剧解析与分镜引擎"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -48,7 +48,7 @@ jiang = "jiang_theatre.cli:main"
 
 [tool.hatch.build.targets.sdist]
 include = [
-  "/src/jiang_theatre/**/*.py", "/src/jiang_theatre/py.typed",
+  "/src/jiang_theatre/**/*.py", "/src/jiang_theatre/py.typed", "/src/jiang_theatre/workbench_ui/*",
   "/tests/*.py", "/tests/fixtures/english.txt", "/tests/fixtures/metadata.txt",
   "/tests/fixtures/rain_night.txt", "/tests/fixtures/traceability.md", "/tests/fixtures/continuity.md",
   "/tests/fixtures/continuity.review.json", "/tests/fixtures/pack.edits.json",

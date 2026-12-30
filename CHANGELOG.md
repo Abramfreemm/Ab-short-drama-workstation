@@ -6,6 +6,12 @@
 
 后续里程碑和完成标准见[路线图](docs/ROADMAP.md)。
 
+## 0.10.0 · 2026-12-30 · 独立本地工作台首切片（5F）
+
+- [第五部分 F](docs/WORKBENCH_UI.md)：新增 `jiang api workbench <workspace>`，在回环地址提供零构建的本地网页工作台；页面静态资源随 Wheel/sdist 发布。可读取项目剧本、导演本、单镜、历史和导出 JSON，编辑单镜摄影、加锁/解锁或预览恢复，并在明确确认后写回 SQLite。
+- 新增 `GET /v1/projects/{project_id}`、`.../history`、`.../export` 适配器视图，复用现有项目/导演本 JSON 契约；不新增公开领域 Schema 或运行依赖。网页采用本进程一次性会话 Cookie，Host/来源和静态白名单继续限制访问；提交使用与 `review_id`/`operation_id` 绑定的一次性确认，仍有冲突/过期/重放保护。
+- 现有 `jiang api serve` 不启用网页工作台和本机确认回调。5G 内置 Agent 面板、5H 外部生成、5I 制作文档、5J 桌面安装器、5K 可选 DSH 插件、4F 导演方案整合及 Codex/WorkBuddy 真机联调仍待开发。
+
 ## 0.9.0 · 2026-12-30 · Agent Bridge 首切片（5E）
 
 - [第五部分 E](docs/AGENT_BRIDGE.md)：新增受控 MCP stdio `AgentBridge` 与 `jiang agent describe/probe`。由宿主显式提供可执行文件、参数、工作目录与受控环境，完成初始化、只读工具发现、白名单调用、超时、取消和结构化错误降级；不继承宿主令牌、不访问网络、不调用模型、不绕过工作台确认。
@@ -16,7 +22,7 @@
 
 - [第五部分 D](docs/MCP.md)：新增 `jiang mcp serve <workspace.sqlite>` 和 `McpStdioServer`，用 JSON-RPC 2.0 在 stdio 上实现 MCP 初始化、工具发现和工具调用。固定一个显式工作区，不新增运行依赖。
 - 只开放 `list_projects`、`list_books`、`get_shot` 和 `preview_shot_change` 四个只读工具；所有输入都有声明 Schema，额外参数、无效 ID、错误类型和工具执行失败都会拒绝。没有 `apply`、文件、SQL、shell、任务执行或外部生成工具，模型不能通过参数绕过工作台确认。
-- 项目列表不返回剧本/备注；单镜与预览复用 5A/5B 规则，预览不写导演本。外部子进程客户端测试完成 initialize → initialized → tools/list → tools/call，并验证未知工具与越界参数被拒。5E Agent Bridge、5F 工作台、5H 外部生成与 4F 整合仍待开发。
+- 项目列表不返回剧本/备注；单镜与预览复用 5A/5B 规则，预览不写导演本。外部子进程客户端测试完成 initialize → initialized → tools/list → tools/call，并验证未知工具与越界参数被拒。5E Agent Bridge、5H 外部生成与 4F 整合仍待开发。
 
 ## 0.7.0 · 2026-12-30 · 本地回环 HTTP API（5C）
 

@@ -73,6 +73,10 @@ Invoke-RestMethod -Uri "$base/v1/projects/$projectId/books/$bookId/shots/6" -Hea
 
 发送 JSON 时使用 `-ContentType 'application/json' -Method Post -Body (...)`，并保持同一个 `$headers`。不要把令牌放进 URL 查询参数。
 
+## 2.1 独立工作台入口（0.10.0）
+
+`jiang api workbench <workspace>` 在同一回环 API 上启用固定的原生网页资源和一次性本机会话；`/v1/projects/{project_id}`、`.../books/{book_id}/history`、`.../export` 为页面读取项目剧本、摘要与 JSON 导出。网页需要 Cookie 会话与 Host/Origin 校验；网页提交还须在同一本机会话中明确接受该 `review_id`。未启用 `web=True` 时，原 `jiang api serve` 行为和 `apply` 的 403 保护不变。见[独立本地工作台](WORKBENCH_UI.md)。
+
 ## 3. 授权与边界
 
 - 服务启动时只接收一个由宿主明确打开的 `WorkspaceStore`。请求不能传工作区文件、目录、项目根或媒体根；没有“打开另一个工作区”的接口。
@@ -87,4 +91,4 @@ Invoke-RestMethod -Uri "$base/v1/projects/$projectId/books/$bookId/shots/6" -Hea
 
 验收测试见 [test_local_api.py](../tests/test_local_api.py)，覆盖：有效/缺失/错误令牌、错误 Host/Origin、`Sec-Fetch-Site`、路径穿越、只读查询无写入、剧本不泄露、预览与过期版本 `409`、未配置确认回调的 `apply` 被拒、受信回调下提交与幂等重放、任务创建/取消/重试/结果读取、执行令牌不泄露、错误请求体和部署参数校验。
 
-0.8.0 的[只读 MCP 工具](MCP.md)另行通过 stdio 暴露项目、导演本、单镜和影响预览；0.9.0 的 [Agent Bridge](AGENT_BRIDGE.md)提供受控 MCP stdio 探测与只读调用，不增加 HTTP 写接口。未实现：Codex/WorkBuddy 真机联调、5F 桌面/独立工作台、5G 内置 Agent 面板、5H 外部生成适配、5I 制作文档、5J 桌面发行，以及 4F 导演方案整合。5C 没有引入网络服务以外的模型、上传、媒体复制或付费能力。
+0.8.0 的[只读 MCP 工具](MCP.md)另行通过 stdio 暴露项目、导演本、单镜和影响预览；0.9.0 的 [Agent Bridge](AGENT_BRIDGE.md)提供受控 MCP stdio 探测与只读调用；0.10.0 的[独立工作台](WORKBENCH_UI.md)在回环 API 上增加网页会话与确认入口。未实现：Codex/WorkBuddy 真机联调、5G 内置 Agent 面板、5H 外部生成适配、5I 制作文档、5J 桌面发行，以及 4F 导演方案整合。5C 没有引入网络服务以外的模型、上传、媒体复制或付费能力。

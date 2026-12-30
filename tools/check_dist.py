@@ -76,6 +76,7 @@ def main() -> None:
                 "docs/LOCAL_API.md",
                 "docs/MCP.md",
                 "docs/AGENT_BRIDGE.md",
+                "docs/WORKBENCH_UI.md",
                 "docs/style-palette.svg",
                 "tests/fixtures/visual.md",
                 "tests/fixtures/grading.md",
@@ -99,7 +100,9 @@ def main() -> None:
         )
         require(
             all(
-                n.startswith("jiang_theatre/") and n.endswith((".py", "py.typed")) for n in package
+                n.startswith("jiang_theatre/")
+                and (n.endswith((".py", "py.typed")) or n.startswith("jiang_theatre/workbench_ui/"))
+                for n in package
             ),
             "Unexpected wheel payload",
         )

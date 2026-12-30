@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>匠之剧场 · 本地工作台</title>
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">独立工作台 · 本机</p>
+      <h1>匠之剧场</h1>
+    </div>
+    <div id="connection" class="pill" role="status" aria-live="polite">连接中…</div>
+  </header>
+  <nav class="toolbar" aria-label="工作台操作">
+    <label class="field">项目
+      <select id="project-select" aria-label="选择项目"></select>
+    </label>
+    <label class="field">导演本
+      <select id="book-select" aria-label="选择导演本"></select>
+    </label>
+    <button id="refresh" type="button">刷新</button>
+    <button id="export-book" type="button" disabled>导出导演本 JSON</button>
+    <button id="export-project" type="button" disabled>导出项目 JSON</button>
+  </nav>
+  <div id="message" class="message" role="alert" hidden></div>
+  <main id="main" class="layout">
+    <aside class="sidebar" aria-label="内容导航">
+      <section>
+        <h2>剧本</h2>
+        <pre id="script-view" tabindex="0">载入项目中…</pre>
+      </section>
+      <section>
+        <h2>镜头</h2>
+        <div class="row">
+          <label class="field">编号
+            <input id="shot-id" type="number" min="1" value="1" inputmode="numeric">
+          </label>
+          <button id="load-shot" type="button">读取单镜</button>
+        </div>
+        <p id="shot-meta" class="muted"></p>
+        <pre id="shot-text" tabindex="0"></pre>
+      </section>
+    </aside>
+    <section class="content" aria-label="单镜工作区">
+      <div class="tabs" role="tablist" aria-label="工作区">
+        <button role="tab" aria-selected="true" aria-controls="panel-edit" id="tab-edit" type="button">编辑</button>
+        <button role="tab" aria-selected="false" aria-controls="panel-history" id="tab-history" type="button">历史</button>
+      </div>
+      <section id="panel-edit" role="tabpanel" aria-labelledby="tab-edit">
+        <h2>单镜摄影修订</h2>
+        <p class="muted">每次只提交一个镜头；先预览，再由人确认。没有 AI 也可完成。</p>
+        <form id="edit-form" class="form-grid">
+          <label class="field">景别
+            <select id="edit-size"><option value="">保持当前</option></select>
+          </label>
+          <label class="field">角度
+            <select id="edit-angle"><option value="">保持当前</option></select>
+          </label>
+          <label class="field">运动
+            <select id="edit-movement"><option value="">保持当前</option></select>
+          </label>
+          <label class="field">时长（毫秒）
+            <input id="edit-duration" type="number" min="1" inputmode="numeric" placeholder="保持当前">
+          </label>
+          <label class="field">主体
+            <select id="edit-subject-kind"><option value="">不改主体</option></select>
+          </label>
+          <label class="field">主体名称
+            <input id="edit-subject-name" maxlength="40" placeholder="选择人物/道具/反应时填写">
+          </label>
+          <label class="field wide">理由（必填）
+            <input id="edit-reason" required maxlength="300" placeholder="例如：改为听者反应镜">
+          </label>
+          <div class="actions wide">
+            <button id="preview-edit" type="submit">预览修订</button>
+            <button id="lock-shot" type="button">预览加锁</button>
+            <button id="unlock-shot" type="button">预览解锁</button>
+          </div>
+        </form>
+        <section id="preview-panel" class="preview" hidden>
+          <h2>影响预览</h2>
+          <p id="preview-summary"></p>
+          <pre id="preview-text" tabindex="0"></pre>
+          <button id="apply-preview" type="button">确认并写入本机 SQLite</button>
+        </section>
+        <section id="receipt-panel" class="receipt" hidden>
+          <h2>已写入的回执</h2>
+          <pre id="receipt-text" tabindex="0"></pre>
+        </section>
+      </section>
+      <section id="panel-history" role="tabpanel" aria-labelledby="tab-history" hidden>
+        <h2>导演历史</h2>
+        <p class="muted">恢复也是追加新版本；不会覆盖旧链。</p>
+        <div id="history-list"></div>
+      </section>
+    </section>
+  </main>
+  <footer>所有读取与预览不写库；提交需本页明确确认。无网络资源、无模型调用。</footer>
+  <script src="/assets/app.js" defer></script>
+</body>
+</html>
