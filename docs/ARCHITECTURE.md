@@ -36,7 +36,7 @@
 
 ## 5B.1 本地工作区
 
-`jiang_theatre.storage.workspace` 提供显式的本地 SQLite 工作区，不替代纯领域模块，也不成为默认存储。它把项目输入保存为不可变载荷，把 3F 导演本保存为基线加只追加版本链；事务、外键、触发器、应用标识和结构版本共同限制直接误写。`WorkspaceStore` 负责导入、重建对象、条件提交、单镜投影维护、任务账本、备份与恢复，`workspace_cli.py` 只做参数和文件适配。`workbench/sqlite.py` 的 `SqliteWorkbench` 与 `workbench/service.py` 共用单镜、预览及回执规则，由可信宿主注入确认入口，在数据库事务外等待确认、事务内条件提交。`shot_projections` 是可由当前导演版本重建的派生缓存，命中失败或损坏时回退到完整重放，不能替代权威校验。`workbench/tasks.py` 执行本地 `media-check`：只读取显式本地媒体根，任务租约和尝试账本由 `WorkspaceStore` 条件更新。`local_api.py` 是传输层适配器，固定一个工作区，只暴露已授权的查询、预览、宿主确认下的提交和任务接口，不包含业务规则或任意路径入口。`mcp_server.py` 是只读 MCP stdio 适配器，只映射项目、导演本、单镜和预览用例。见[本地 SQLite 工作区](DATABASE.md)、[事务提交](SQLITE_WORKBENCH.md)、[单镜投影](READ_VIEWS.md)、[离线任务](OFFLINE_TASKS.md)、[本地回环 API](LOCAL_API.md)和[只读 MCP 工具](MCP.md)。
+`jiang_theatre.storage.workspace` 提供显式的本地 SQLite 工作区，不替代纯领域模块，也不成为默认存储。它把项目输入保存为不可变载荷，把 3F 导演本保存为基线加只追加版本链；事务、外键、触发器、应用标识和结构版本共同限制直接误写。`WorkspaceStore` 负责导入、重建对象、条件提交、单镜投影维护、任务账本、备份与恢复，`workspace_cli.py` 只做参数和文件适配。`workbench/sqlite.py` 的 `SqliteWorkbench` 与 `workbench/service.py` 共用单镜、预览及回执规则，由可信宿主注入确认入口，在数据库事务外等待确认、事务内条件提交。`shot_projections` 是可由当前导演版本重建的派生缓存，命中失败或损坏时回退到完整重放，不能替代权威校验。`workbench/tasks.py` 执行本地 `media-check`：只读取显式本地媒体根，任务租约和尝试账本由 `WorkspaceStore` 条件更新。`local_api.py` 是传输层适配器，固定一个工作区，只暴露已授权的查询、预览、宿主确认下的提交和任务接口，不包含业务规则或任意路径入口。`mcp_server.py` 是只读 MCP stdio 适配器，只映射项目、导演本、单镜和预览用例。`agent_bridge.py` 是受控 MCP stdio 客户端：从显式宿主配置启动服务、只接受只读工具，并处理超时/取消/错误；不持有宿主令牌。见[本地 SQLite 工作区](DATABASE.md)、[事务提交](SQLITE_WORKBENCH.md)、[单镜投影](READ_VIEWS.md)、[离线任务](OFFLINE_TASKS.md)、[本地回环 API](LOCAL_API.md)、[只读 MCP 工具](MCP.md)和[Agent Bridge](AGENT_BRIDGE.md)。
 
 ## 主数据流
 

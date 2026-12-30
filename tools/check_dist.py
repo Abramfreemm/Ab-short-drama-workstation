@@ -75,6 +75,7 @@ def main() -> None:
                 "docs/OFFLINE_TASKS.md",
                 "docs/LOCAL_API.md",
                 "docs/MCP.md",
+                "docs/AGENT_BRIDGE.md",
                 "docs/style-palette.svg",
                 "tests/fixtures/visual.md",
                 "tests/fixtures/grading.md",

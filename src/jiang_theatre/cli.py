@@ -12,6 +12,7 @@ from pydantic import BaseModel, ValidationError
 
 from jiang_theatre.acting import ActingOptions, ActingPlan
 from jiang_theatre.acting_cli import add_acting_commands
+from jiang_theatre.agent_bridge import add_agent_bridge_commands
 from jiang_theatre.asset_pack import (
     AssetPack,
     EditSheet,
@@ -531,6 +532,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     add_api_commands(subparsers.add_parser("api", help="第五部分 C：本地回环 HTTP API"))
     add_mcp_commands(subparsers.add_parser("mcp", help="第五部分 D：外部 Agent 的只读 MCP 工具"))
+    add_agent_bridge_commands(
+        subparsers.add_parser("agent", help="第五部分 E：受控 Agent Bridge（只读 MCP stdio）")
+    )
     add_timing_commands(
         subparsers.add_parser("timing", help="第三部分 B：语速、分段与逐镜排时"), _script_input
     )

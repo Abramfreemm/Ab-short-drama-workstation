@@ -6,6 +6,12 @@
 
 后续里程碑和完成标准见[路线图](docs/ROADMAP.md)。
 
+## 0.9.0 · 2026-12-30 · Agent Bridge 首切片（5E）
+
+- [第五部分 E](docs/AGENT_BRIDGE.md)：新增受控 MCP stdio `AgentBridge` 与 `jiang agent describe/probe`。由宿主显式提供可执行文件、参数、工作目录与受控环境，完成初始化、只读工具发现、白名单调用、超时、取消和结构化错误降级；不继承宿主令牌、不访问网络、不调用模型、不绕过工作台确认。
+- 子进程只允许 `list_projects`、`list_books`、`get_shot`、`preview_shot_change`，拒绝 `apply`、额外路径参数和未声明工具；响应、超时、取消和关闭状态均有测试。0.9.0 仅完成桥接器的协议行为；当前环境没有安装 Codex/WorkBuddy 客户端，因此厂商真机联调未声称完成，公开文档核对与未配置状态另行记录。
+- 5A/5B/5C/5D 兼容；5F 独立工作台、5G Agent 面板、5H 外部生成、5I 制作文档、5J 桌面发行、5K 可选 DSH 插件及 4F 导演方案整合仍待开发。
+
 ## 0.8.0 · 2026-12-30 · 只读 MCP stdio 工具（5D）
 
 - [第五部分 D](docs/MCP.md)：新增 `jiang mcp serve <workspace.sqlite>` 和 `McpStdioServer`，用 JSON-RPC 2.0 在 stdio 上实现 MCP 初始化、工具发现和工具调用。固定一个显式工作区，不新增运行依赖。

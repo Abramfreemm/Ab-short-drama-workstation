@@ -4,7 +4,7 @@
 
 0.6.2 在 5B.1 的本地工作区之上交付 **5B.2：SQLite 持久化业务服务**；0.6.3 增加了可重建的 [`shot_projections` 单镜投影](READ_VIEWS.md)，0.6.4 增加了离线任务账本。同一份[单镜视图、预览与回执规则](SERVICE.md)仍有两个存储实现：**5A 文件模式仍然可用且行为不变**；`SqliteWorkbench` 把预览、确认后的条件追加修订和回执放进一个 SQLite 事务。
 
-**这仍不是 Web、Agent、媒体或付费生成接口。** 没有新增公开 JSON 契约，也没有改变原 `workbench` 命令。4F 导演方案整合与后续 5E–K 仍待开发；5C 回环 API 见[本地 API](LOCAL_API.md)，5D 只读 MCP 见[只读 MCP 工具](MCP.md)。
+**这仍不是 Web、Agent、媒体或付费生成接口。** 没有新增公开 JSON 契约，也没有改变原 `workbench` 命令。4F 导演方案整合与后续 5F–K 仍待开发；5C 回环 API 见[本地 API](LOCAL_API.md)，5D 只读 MCP 见[只读 MCP 工具](MCP.md)，5E Agent Bridge 见[桥接说明](AGENT_BRIDGE.md)。
 
 ## 1. 升级 0.6.1 的工作区
 
