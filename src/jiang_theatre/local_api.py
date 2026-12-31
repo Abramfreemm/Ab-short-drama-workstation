@@ -30,6 +30,14 @@ from jiang_theatre.agent_panel import (
     build_visible_context,
 )
 from jiang_theatre.director import DirectorSheet
+from jiang_theatre.generation import (
+    GenerationError,
+    GenerationRegistry,
+    GenerationRequest,
+    GenerationService,
+    GenerationUnavailable,
+    LocalUploadCatalog,
+)
 from jiang_theatre.grading_cli import json_text
 from jiang_theatre.security import parse_json
 from jiang_theatre.storage import TaskAttempt, TaskStatus, WorkspaceStore
@@ -117,6 +125,17 @@ def _history_entry(book: Any, number: int) -> dict[str, Any]:
         "reason": sheet.reason,
         "shot_count": len(book.at(number).shots),
     }
+
+
+def _budget(record: Any) -> dict[str, Any]:
+    import json
+
+    raw: object = json.loads(record.budget)
+    return raw if isinstance(raw, dict) else {}
+
+
+def _prompt_from_record(record: Any) -> str:
+    return str(_budget(record).get("prompt", "生成请求"))
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -557,7 +576,81 @@ class _Handler(BaseHTTPRequestHandler):
                 return 200, asdict(app.store.cancel_task(task_id))
             if action == "retry" and method == "POST":
                 return 200, asdict(app.store.retry_task(task_id))
+        if segments == ["v1", "generation"]:
+            if method == "GET":
+                return 200, {"capabilities": app.generations.registry.describe()}
+            if method == "POST":
+                return 201, self._generation_create(body=self._json_body())
+            raise ApiError(405, "method_not_allowed", "不支持该 HTTP 方法")
+        if len(segments) >= 3 and segments[:2] == ["v1", "generation"]:
+            if not (app.web and getattr(self, "_session_authenticated", False)):
+                raise ApiError(403, "session_required", "外部生成需要本机会话")
+            gen_action = segments[2]
+            if gen_action == "requests" and method == "GET":
+                requested_project = self._single(query, "project_id")
+                query_kind = self._single(query, "kind")
+                items = app.store.generation_requests(project_id=requested_project, kind=query_kind)
+                return 200, {"requests": [asdict(item) for item in items]}
+            if len(segments) == 3 and gen_action == "requests" and method == "POST":
+                return 201, self._generation_create(body=self._json_body())
+            if gen_action == "requests" and len(segments) == 4 and method == "GET":
+                record = app.store.generation_request(segments[3])
+                return 200, asdict(record)
+            if len(segments) == 5 and gen_action == "requests" and method == "POST":
+                request_id, verb = segments[3], segments[4]
+                try:
+                    if verb == "plan":
+                        record = app.store.generation_request(request_id)
+                        return 200, {
+                            "request": asdict(record),
+                            "plan": app.generations.plan(
+                                GenerationRequest.model_validate(
+                                    {
+                                        "kind": record.kind,
+                                        "project_id": record.project_id,
+                                        "book_id": record.book_id,
+                                        "prompt": _prompt_from_record(record),
+                                        "max_cost": _budget(record)["max_cost"],
+                                        "confirm_paid": _budget(record)["paid"],
+                                        "approved_cost": _budget(record)["approved_cost"],
+                                    }
+                                )
+                            ),
+                        }
+                    if verb == "submit":
+                        if self.headers.get("Content-Length") is not None:
+                            self._json_body()
+                        return 202, asdict(app.generations.submit(request_id))
+                    if verb == "reconcile":
+                        return 200, asdict(app.generations.reconcile(request_id))
+                    if verb == "reject":
+                        return 200, asdict(app.generations.reject(request_id))
+                    if verb == "cancel":
+                        return 200, asdict(app.generations.cancel(request_id))
+                except GenerationUnavailable as exc:
+                    raise ApiError(503, exc.code, str(exc)) from None
+                except GenerationError as exc:
+                    raise ApiError(409, exc.code, str(exc)) from None
+                raise ApiError(404, "not_found", "未知生成操作")
         raise ApiError(404, "not_found", "未知接口")
+
+    def _generation_create(self, *, body: dict[str, Any]) -> dict[str, Any]:
+        app = self.server.app
+        if not app.web or not getattr(self, "_session_authenticated", False):
+            raise ApiError(403, "session_required", "外部生成需要本机会话")
+        body = dict(body)
+        body.pop("adapter_command", None)
+        try:
+            request = GenerationRequest.model_validate(body)
+        except ValidationError:
+            raise ApiError(422, "validation_failed", "生成请求字段无效") from None
+        try:
+            record = app.generations.create(request)
+        except GenerationUnavailable as exc:
+            raise ApiError(503, exc.code, str(exc)) from None
+        except GenerationError as exc:
+            raise ApiError(409, exc.code, str(exc)) from None
+        return asdict(record)
 
     def _proposal_start(
         self,
@@ -659,6 +752,8 @@ class LocalApiServer:
         web: bool = False,
         web_token: str | None = None,
         proposal_runner: ProposalRunner | None = None,
+        generation_registry: GenerationRegistry | None = None,
+        generation_uploads: LocalUploadCatalog | None = None,
     ) -> None:
         if not isinstance(store, WorkspaceStore):
             raise ValueError("需要显式的本地 SQLite 工作区")
@@ -680,6 +775,9 @@ class LocalApiServer:
         self.confirm = confirm
         self.proposal_runner = proposal_runner
         self.proposals = LocalProposalStore(store, proposal_runner)
+        self.generations = GenerationService(
+            store, generation_registry or GenerationRegistry(), generation_uploads
+        )
         self._pending: dict[str, tuple[str, str]] = {}
         self._pending_lock = threading.Lock()
         self._httpd = _ApiHTTPServer((host, port), self)
@@ -803,6 +901,27 @@ def _serve_workbench(args: Any) -> int:
         runner = CommandProposalRunner(
             tuple(args.agent_command), cwd=args.agent_cwd, timeout=args.agent_timeout
         )
+    generation_registry = None
+    generation_uploads = None
+    if any(getattr(args, f"generate_{kind}") for kind in ("image", "video", "audio")):
+        from jiang_theatre.generation import CommandGenerationAdapter, GenerationRegistry
+
+        generation_registry = GenerationRegistry()
+        for kind in ("image", "video", "audio"):
+            command = getattr(args, f"generate_{kind}")
+            if command:
+                generation_registry.register(
+                    kind,
+                    CommandGenerationAdapter(
+                        kind=kind,
+                        name=f"local-{kind}",
+                        command=tuple(command),
+                        timeout=args.agent_timeout,
+                    ),
+                    enabled=True,
+                )
+    if args.generation_upload_dir:
+        generation_uploads = LocalUploadCatalog(Path(args.generation_upload_dir))
     server = LocalApiServer(
         store,
         token,
@@ -811,6 +930,8 @@ def _serve_workbench(args: Any) -> int:
         web=True,
         web_token=web_token,
         proposal_runner=runner,
+        generation_registry=generation_registry,
+        generation_uploads=generation_uploads,
     )
     # The web route injects an operation-bound one-time confirmation; this
     # explicit callback only enables that route for this host.
@@ -844,6 +965,9 @@ def add_api_commands(parser: Any) -> None:
         "--token-file", type=Path, help="包含 API 令牌的本地文件；省略时读 JIANG_API_TOKEN"
     )
     workbench.add_argument("--agent-command", nargs=argparse.REMAINDER, default=[])
+    for kind in ("image", "video", "audio"):
+        workbench.add_argument(f"--generate-{kind}", nargs=argparse.REMAINDER, default=[])
+    workbench.add_argument("--generation-upload-dir", default=None)
     workbench.add_argument("--agent-cwd", default=None)
     workbench.add_argument("--agent-timeout", type=float, default=10.0)
     workbench.set_defaults(handler=_serve_workbench)

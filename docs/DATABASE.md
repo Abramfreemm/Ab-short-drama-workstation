@@ -105,7 +105,7 @@ book = store.book(store.books()[0].book_id)
 
 - 每个数据库文件由本机单用户使用。不要把活动数据库或伴随文件放进网络共享盘、同步盘或其他程序会替换的目录。
 - SQLite 文件默认不加密；`SECURITY.md` 中的本地文件权限约定同样适用于它。备份也不加密。
-- 0.6.4 接受离线 `media-check` 任务账本，但仍不接受项目编辑、外部媒体托管、外部生成或付费登记；这些留在 5H 及后续阶段。SQLite 修订提交经 `workspace workbench` 或 `SqliteWorkbench` 使用完整项目 ID 与导演本 ID，见[事务提交说明](SQLITE_WORKBENCH.md)；单镜投影的构建、清除和失效规则见[单镜投影说明](READ_VIEWS.md)；任务见[离线任务说明](OFFLINE_TASKS.md)。
+- 0.12.0 新增 schema v5 的 `generation_requests` 账本，用于外部生成请求的授权、状态和回执；生成本身不储存媒体字节。SQLite 修订提交经 `workspace workbench` 或 `SqliteWorkbench` 使用完整项目 ID 与导演本 ID，见[事务提交说明](SQLITE_WORKBENCH.md)；单镜投影的构建、清除和失效规则见[单镜投影说明](READ_VIEWS.md)；任务见[离线任务说明](OFFLINE_TASKS.md)。
 - 不改变原 JSON 工作流，不建立 JSON 与 SQLite 的双主同步。导出的文件只是副本；再次导入须使用新工作区或等后续显式合并能力。
 - 旧浏览器备份转换只保留第一部分已支持的字段，不会把旧界面缓存或平台凭证当作本地事实。
 

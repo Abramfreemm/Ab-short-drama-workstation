@@ -93,4 +93,7 @@ print(done.status, store.task_result(task.task_id))
 
 验收测试见 [test_workspace_tasks.py](../tests/test_workspace_tasks.py)，覆盖任务生命周期、媒体清单成功与缺件诊断、根目录不可用、尝试历史保留、租约过期接管、旧执行者拒绝、取消运行/排队任务、重试、并发领取、篡改核验、固定旧版本、备份恢复、v3 → v4 迁移，以及 CLI 成功/失败/结果查询。
 
-0.7.0 的[本地回环 API](LOCAL_API.md)开放了任务列表、创建、取消、重试和结果查询，但不接受媒体根参数，也不执行任务；媒体校验仍需宿主显式运行。0.8.0 的[只读 MCP 工具](MCP.md)只暴露只读查询和影响预览，不执行任务；0.9.0 的 [Agent Bridge](AGENT_BRIDGE.md)只做受控 MCP 只读调用。仍未实现：Codex/WorkBuddy 真机联调、5F 独立工作台、5H 外部生成适配器及 4F 导演方案整合。[持久化设计](PERSISTENCE.md)保留了后续阶段的隔离要求。
+0.7.0 的[本地回环 API](LOCAL_API.md)开放了任务列表、创建、取消、重试和结果查询，但不接受媒体根参数，也不执行任务；媒体校验仍需宿主显式运行。0.8.0 的[只读 MCP 工具](MCP.md)只暴露只读查询和影响预览，不执行任务；0.9.0 的 [Agent Bridge](AGENT_BRIDGE.md)只做受控 MCP 只读调用。仍未实现：Codex/WorkBuddy 真机联调、5I 制作文档及 4F 导演方案整合。[持久化设计](PERSISTENCE.md)保留了后续阶段的隔离要求。
+
+
+0.12.0 的外部生成适配器使用单独的 `generation_requests` 请求账本，不复用离线 `media-check` 任务，也不会自动重试付费提交；见[外部生成](EXTERNAL_GENERATION.md)。

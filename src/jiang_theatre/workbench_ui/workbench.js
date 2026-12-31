@@ -8,7 +8,7 @@
   const movements = ['固定', '缓推', '后拉', '横移', '跟拍', '小弧环绕'];
   const subjectKinds = ['person', 'reaction', 'prop', 'speaker', 'listener', 'pair', 'environment'];
   const historyState = {data: null, pending: false};
-  const state = {project: null, book: null, shot: null, preview: null, history: [], busy: false, proposal: null};
+  const state = {project: null, book: null, shot: null, preview: null, history: [], busy: false, proposal: null, generation: null};
 
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => (
     {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[char]
@@ -309,6 +309,66 @@
     $('preview-panel').hidden = false;
     switchTab('edit');
   }
+  async function loadGenerationCapabilities() {
+    try {
+      const data = await api('/v1/generation');
+      const labels = data.capabilities.map((item) => `${item.kind}: ${item.enabled ? item.provider : '未配置/已禁用'}`);
+      $('generation-capabilities').textContent = labels.join(' · ');
+    } catch (error) { $('generation-capabilities').textContent = error.message; }
+  }
+  function generationPayload() {
+    if (!state.project || !state.book) throw new Error('请先选择项目和导演本');
+    const uploads = $('generation-uploads').value.split(',').map((value) => value.trim()).filter(Boolean);
+    if (uploads.length && !$('generation-authorize-scope').checked) throw new Error('请明确授权将要上传的文件范围');
+    const maxCost = Number($('generation-max-cost').value);
+    if (!Number.isFinite(maxCost) || maxCost < 0) throw new Error('费用上限无效');
+    if (maxCost > 0 && !$('generation-authorize-budget').checked) throw new Error('费用上限需要明确授权');
+    return {
+      kind: $('generation-kind').value,
+      project_id: state.project.id,
+      book_id: state.book.book_id,
+      prompt: $('generation-prompt').value.trim(),
+      uploads,
+      approved_scope: uploads.join(','),
+      max_cost: maxCost,
+      approved_cost: maxCost,
+      confirm_paid: maxCost > 0 ? $('generation-authorize-budget').checked : true,
+    };
+  }
+  function setGeneration(record) {
+    state.generation = record;
+    const pending = record?.state === 'pending';
+    $('generation-result').hidden = false;
+    $('generation-state').textContent = record?.state || '';
+    $('generation-body').textContent = JSON.stringify(record, null, 2);
+    $('generation-submit').disabled = !pending;
+    $('generation-reject').disabled = !pending;
+    $('generation-cancel').disabled = !pending;
+    $('generation-reconcile').disabled = !(record?.state === 'unknown' || record?.state === 'submitted' || record?.state === 'running');
+  }
+  async function createGeneration(event) {
+    event.preventDefault();
+    busy(true);
+    announce('');
+    try {
+      const record = await api('/v1/generation/requests', {method: 'POST', body: generationPayload()});
+      setGeneration(record);
+    } catch (error) { announce(error.message); }
+    finally { busy(false); }
+  }
+  async function generationAction(verb) {
+    if (!state.generation) return;
+    const action = verb === 'submit' ? '已授权并提交' : verb === 'reconcile' ? '核对远端回执' : verb === 'reject' ? '拒绝请求' : '取消请求';
+    if (verb === 'submit' && !confirm('确认按已记录的授权提交给外部生成适配器？提交结果不确定时不要再次盲重试。')) return;
+    if (!confirm(`确认${action}？`)) return;
+    busy(true);
+    announce('');
+    try {
+      const record = await api(`/v1/generation/requests/${state.generation.request_id}/${verb}`, {method: 'POST', body: {}});
+      setGeneration(record);
+    } catch (error) { announce(error.message); }
+    finally { busy(false); }
+  }
   function download(name, payload) {
     const blob = new Blob([JSON.stringify(payload, null, 2) + '\n'], {type: 'application/json'});
     const url = URL.createObjectURL(blob);
@@ -336,9 +396,11 @@
     $('tab-edit').setAttribute('aria-selected', String(view === 'edit'));
     $('tab-history').setAttribute('aria-selected', String(view === 'history'));
     $('tab-agent').setAttribute('aria-selected', String(view === 'agent'));
+    $('tab-generation').setAttribute('aria-selected', String(view === 'generation'));
     $('panel-edit').hidden = view !== 'edit';
     $('panel-history').hidden = view !== 'history';
     $('panel-agent').hidden = view !== 'agent';
+    $('panel-generation').hidden = view !== 'generation';
   }
   function bindEvents() {
     $('project-select').addEventListener('change', async () => {
@@ -371,6 +433,12 @@
     $('tab-edit').addEventListener('click', () => switchTab('edit'));
     $('tab-history').addEventListener('click', () => switchTab('history'));
     $('tab-agent').addEventListener('click', () => switchTab('agent'));
+    $('tab-generation').addEventListener('click', () => switchTab('generation'));
+    $('generation-form').addEventListener('submit', createGeneration);
+    $('generation-submit').addEventListener('click', () => generationAction('submit'));
+    $('generation-reconcile').addEventListener('click', () => generationAction('reconcile'));
+    $('generation-reject').addEventListener('click', () => generationAction('reject'));
+    $('generation-cancel').addEventListener('click', () => generationAction('cancel'));
   }
   window.addEventListener('DOMContentLoaded', async () => {
     wireChoices();
@@ -380,5 +448,6 @@
       status(`已连接 · v${health.version}`);
     } catch (error) { announce(error.message); return; }
     await loadProjects();
+    await loadGenerationCapabilities();
   });
 })();

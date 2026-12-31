@@ -327,7 +327,7 @@ def test_backup_restore_keeps_tasks_and_attempts(listed: tuple[Any, ...], tmp_pa
     restored.verify()
 
 
-def test_v3_to_v4_migration_creates_task_tables_and_keeps_history(
+def test_v4_to_v5_migration_creates_generation_requests_and_keeps_history(
     listed: tuple[Any, ...], tmp_path: Path
 ) -> None:
     store, project, summary, book, root = listed
@@ -339,24 +339,27 @@ def test_v3_to_v4_migration_creates_task_tables_and_keeps_history(
         db.execute("DROP TRIGGER workspace_tasks_immutable_delete")
         db.execute("DROP TRIGGER task_attempts_immutable_terminal")
         db.execute("DROP TRIGGER task_attempts_immutable_delete")
-        db.execute("DROP TABLE task_attempts")
-        db.execute("DROP TABLE workspace_tasks")
-        db.execute("DELETE FROM schema_migrations WHERE version = 4")
-        db.execute("PRAGMA user_version = 3")
+        db.execute("DROP TRIGGER generation_requests_immutable_input")
+        db.execute("DROP TRIGGER generation_requests_immutable_terminal")
+        db.execute("DROP TRIGGER generation_requests_no_delete")
+        db.execute("DROP TABLE generation_requests")
+        db.execute("DELETE FROM schema_migrations WHERE version = 5")
+        db.execute("PRAGMA user_version = 4")
     with pytest.raises(ValueError, match="需要升级|workspace migrate"):
         WorkspaceStore(store.path)
     result = WorkspaceStore.migrate(store.path)
-    assert result.previous_version == 3 and result.current_version == 4
-    assert result.backup is not None and result.backup.name.endswith(".v3.backup.sqlite")
+    assert result.previous_version == 4 and result.current_version == 5
+    assert result.backup is not None and result.backup.name.endswith(".v4.backup.sqlite")
     migrated = WorkspaceStore(store.path)
     assert migrated.book(summary.book_id).revision == 2
     assert migrated.find_operation(project.id, "migration-v2") is not None
     assert migrated.info().task_count == 0
+    assert migrated.info().schema_version == 5
     task = _create(migrated, project.id, summary.book_id)
     assert run_media_check_task(migrated, task.task_id, root).status == "succeeded"
     migrated.verify()
     from_backup = WorkspaceStore.restore(result.backup, tmp_path / "from-v3.sqlite")
-    assert from_backup.info().schema_version == 4
+    assert from_backup.info().schema_version == 5
     from_backup.verify()
 
 

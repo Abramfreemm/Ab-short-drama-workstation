@@ -50,4 +50,4 @@ jiang api workbench output/studio/workspace.sqlite --token-file output/studio/ap
 
 ## 5. 未完成范围
 
-5G 首切片提供显式本地命令适配和临时提案状态，**不是完整的内置模型聊天服务**：不抓取宿主登录、不提供模型 API 密钥管理、不做网络生成。5H 外部生成适配、5I 制作文档、5J Windows 桌面安装器、5K 可选 DSH 插件、4F 导演方案整合，以及 Codex/WorkBuddy 真机联调仍待开发。
+5G 首切片提供显式本地命令适配和临时提案状态，**不是完整的内置模型聊天服务**：不抓取宿主登录、不提供模型 API 密钥管理、不做网络生成。5H 外部生成在 0.12.0 单独交付；5I 制作文档、5J Windows 桌面安装器、5K 可选 DSH 插件、4F 导演方案整合，以及 Codex/WorkBuddy 真机联调仍待开发。

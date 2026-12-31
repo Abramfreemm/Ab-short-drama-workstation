@@ -59,6 +59,11 @@ def listener(book: DirectorBook) -> DirectorSheet:
 
 
 def _downgrade_to_v3(db: sqlite3.Connection) -> None:
+    db.execute("DROP TRIGGER generation_requests_immutable_input")
+    db.execute("DROP TRIGGER generation_requests_immutable_terminal")
+    db.execute("DROP TRIGGER generation_requests_no_delete")
+    db.execute("DROP TABLE generation_requests")
+    db.execute("DELETE FROM schema_migrations WHERE version = 5")
     db.execute("DROP TRIGGER workspace_tasks_immutable_input")
     db.execute("DROP TRIGGER workspace_tasks_immutable_delete")
     db.execute("DROP TRIGGER task_attempts_immutable_terminal")
@@ -279,7 +284,7 @@ def test_v2_to_v3_migration_preserves_receipts_and_backup(
     with pytest.raises(ValueError, match="需要升级|workspace migrate"):
         WorkspaceStore(store.path)
     result = WorkspaceStore.migrate(store.path)
-    assert result.previous_version == 2 and result.current_version == 4
+    assert result.previous_version == 2 and result.current_version == 5
     assert result.backup is not None and result.backup.name.endswith(".v2.backup.sqlite")
     with closing(sqlite3.connect(result.backup, isolation_level=None)) as db:
         assert db.execute("PRAGMA user_version").fetchone() == (2,)
@@ -293,7 +298,7 @@ def test_v2_to_v3_migration_preserves_receipts_and_backup(
     assert w2.build_index().built is True
     migrated.verify()
     from_backup = WorkspaceStore.restore(result.backup, tmp_path / "from-v2.sqlite")
-    assert from_backup.info().schema_version == 4
+    assert from_backup.info().schema_version == 5
     assert from_backup.info().projection_count == 0
     assert from_backup.find_operation(project.id, "op-v2") is None
     from_backup.verify()
@@ -321,7 +326,7 @@ def test_failed_v2_to_v3_migration_keeps_old_schema_and_backup(
     with closing(sqlite3.connect(store.path, isolation_level=None)) as db:
         db.execute("DROP TABLE shot_projections")
     result = WorkspaceStore.migrate(store.path, backup=tmp_path / "after-repair.sqlite")
-    assert result.current_version == 4
+    assert result.current_version == 5
     assert store.find_operation(project.id, "op-v2") is not None
 
 
@@ -341,7 +346,7 @@ def test_cli_index_and_info(setup: tuple[Any, ...], capsys: pytest.CaptureFixtur
         "单镜投影：18" in info
         and "任务：0" in info
         and "数据文件：" in info
-        and "结构版本：4" in info
+        and "结构版本：5" in info
     )
     assert main(["workspace", "workbench", "index", "--clear", *base]) == 0
     assert __import__("json").loads(capsys.readouterr().out) == {"cleared": 18}

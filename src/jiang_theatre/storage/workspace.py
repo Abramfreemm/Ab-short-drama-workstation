@@ -32,7 +32,7 @@ from jiang_theatre.security import (
 from jiang_theatre.storage.models import Project, ProjectLibrary
 
 APPLICATION_ID = int.from_bytes(b"JTDB", "big")
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 JournalMode = Literal["auto", "wal", "delete"]
 _MIN_SQLITE = (3, 37, 0)
 _WAL_SQLITE = (3, 51, 3)
@@ -255,11 +255,50 @@ class _Migration:
         return digest("\n".join(self.statements))
 
 
+_MIGRATION_5 = (
+    """CREATE TABLE generation_requests (
+        request_id TEXT PRIMARY KEY CHECK(length(request_id) = 32
+            AND request_id NOT GLOB '*[^0-9a-f]*'),
+        project_id TEXT NOT NULL REFERENCES projects(project_id),
+        book_id TEXT NOT NULL REFERENCES director_books(book_id),
+        kind TEXT NOT NULL CHECK(kind IN ('image', 'video', 'audio')),
+        provider TEXT NOT NULL,
+        state TEXT NOT NULL CHECK(state IN ('pending', 'submitted', 'running', 'succeeded', 'failed', 'rejected', 'cancelled', 'unknown')),
+        submitted INTEGER NOT NULL CHECK(submitted IN (0, 1)),
+        remote_id TEXT,
+        receipt TEXT,
+        error TEXT,
+        scope TEXT NOT NULL,
+        budget TEXT NOT NULL,
+        upload TEXT NOT NULL,
+        created_ms INTEGER NOT NULL CHECK(created_ms >= 0),
+        updated_ms INTEGER NOT NULL CHECK(updated_ms >= 0)
+    ) STRICT""",
+    """CREATE TRIGGER generation_requests_immutable_input
+        BEFORE UPDATE ON generation_requests
+        WHEN OLD.project_id IS NOT NEW.project_id
+            OR OLD.book_id IS NOT NEW.book_id
+            OR OLD.kind IS NOT NEW.kind
+            OR OLD.provider IS NOT NEW.provider
+            OR OLD.scope IS NOT NEW.scope
+            OR OLD.budget IS NOT NEW.budget
+            OR OLD.upload IS NOT NEW.upload
+        BEGIN SELECT RAISE(ABORT, '生成请求输入不可改写'); END""",
+    """CREATE TRIGGER generation_requests_immutable_terminal
+        BEFORE UPDATE ON generation_requests
+        WHEN OLD.state IN ('succeeded', 'failed', 'rejected', 'cancelled')
+        BEGIN SELECT RAISE(ABORT, '生成请求已结束'); END""",
+    """CREATE TRIGGER generation_requests_no_delete
+        BEFORE DELETE ON generation_requests
+        BEGIN SELECT RAISE(ABORT, '生成请求不可删除'); END""",
+)
+
 _MIGRATIONS = (
     _Migration(1, _MIGRATION_1),
     _Migration(2, _MIGRATION_2),
     _Migration(3, _MIGRATION_3),
     _Migration(4, _MIGRATION_4),
+    _Migration(5, _MIGRATION_5),
 )
 
 
@@ -320,6 +359,30 @@ class ProjectionStatus:
     stale_shots: int
     min_shot_id: int | None = None
     max_shot_id: int | None = None
+
+
+GenerationState = Literal[
+    "pending", "submitted", "running", "succeeded", "failed", "rejected", "cancelled", "unknown"
+]
+
+
+@dataclass(frozen=True, slots=True)
+class GenerationRecord:
+    request_id: str
+    project_id: str
+    book_id: str
+    kind: str
+    provider: str
+    state: str
+    submitted: bool
+    remote_id: str | None
+    receipt: str | None
+    error: str | None
+    scope: str
+    budget: str
+    upload: str
+    created_ms: int
+    updated_ms: int
 
 
 TaskStatus = Literal["queued", "running", "succeeded", "failed", "cancelled"]
@@ -1807,6 +1870,160 @@ class WorkspaceStore:
             if updated.rowcount != 1:
                 raise ValueError("任务状态已改变")
             return _task_record(db, task_id)
+
+    def create_generation_request(
+        self,
+        project_id: str,
+        book_id: str,
+        *,
+        kind: str,
+        provider: str,
+        scope: str,
+        budget: str,
+        upload: str,
+    ) -> GenerationRecord:
+        if not _is_hex(project_id, 32) or not _is_hex(book_id, 64):
+            raise ValueError("项目或导演本 ID 无效")
+        if kind not in ("image", "video", "audio") or not isinstance(provider, str):
+            raise ValueError("生成请求类别或提供方无效")
+        if not 1 <= len(provider) <= 64:
+            raise ValueError("生成提供方名称无效")
+        for value in (scope, budget, upload):
+            parse_json(value)
+        linked = self.linked_book(project_id, book_id)
+        if linked.book.revision < 1:
+            raise ValueError("导演本版本无效")
+        request_id = secrets.token_hex(16)
+        now = _now_ms()
+        with self._connection() as db, _write(db):
+            db.execute(
+                """INSERT INTO generation_requests(request_id, project_id, book_id, kind,
+                    provider, state, submitted, remote_id, receipt, error, scope, budget,
+                    upload, created_ms, updated_ms)
+                    VALUES(?, ?, ?, ?, ?, 'pending', 0, NULL, NULL, NULL, ?, ?, ?, ?, ?)""",
+                (request_id, project_id, book_id, kind, provider, scope, budget, upload, now, now),
+            )
+        return self.generation_request(request_id)
+
+    def generation_request(self, request_id: str) -> GenerationRecord:
+        if not _is_hex(request_id, 32):
+            raise ValueError("生成请求 ID 无效")
+        with self._connection() as db, _read(db):
+            row = db.execute(
+                "SELECT * FROM generation_requests WHERE request_id = ?", (request_id,)
+            ).fetchone()
+            if row is None:
+                raise ValueError("生成请求不存在")
+            return GenerationRecord(**{**dict(row), "submitted": bool(row["submitted"])})
+
+    def generation_requests(
+        self, *, project_id: str | None = None, kind: str | None = None
+    ) -> tuple[GenerationRecord, ...]:
+        if project_id is not None and not _is_hex(project_id, 32):
+            raise ValueError("项目 ID 无效")
+        if kind is not None and kind not in ("image", "video", "audio"):
+            raise ValueError("生成类别无效")
+        with self._connection() as db, _read(db):
+            if project_id is not None and kind is not None:
+                rows = db.execute(
+                    "SELECT * FROM generation_requests WHERE project_id = ? AND kind = ?"
+                    " ORDER BY created_ms DESC, request_id",
+                    (project_id, kind),
+                ).fetchall()
+            elif project_id is not None:
+                rows = db.execute(
+                    "SELECT * FROM generation_requests WHERE project_id = ?"
+                    " ORDER BY created_ms DESC, request_id",
+                    (project_id,),
+                ).fetchall()
+            elif kind is not None:
+                rows = db.execute(
+                    "SELECT * FROM generation_requests WHERE kind = ?"
+                    " ORDER BY created_ms DESC, request_id",
+                    (kind,),
+                ).fetchall()
+            else:
+                rows = db.execute(
+                    "SELECT * FROM generation_requests ORDER BY created_ms DESC, request_id"
+                ).fetchall()
+            return tuple(GenerationRecord(**dict(row)) for row in rows)
+
+    def update_generation_request(
+        self,
+        request_id: str,
+        *,
+        state: str,
+        submitted: bool | None = None,
+        remote_id: str | None = None,
+        receipt: str | None = None,
+        error: str | None = None,
+    ) -> GenerationRecord:
+        if not _is_hex(request_id, 32):
+            raise ValueError("生成请求 ID 无效")
+        if state not in (
+            "pending",
+            "submitted",
+            "running",
+            "succeeded",
+            "failed",
+            "rejected",
+            "cancelled",
+            "unknown",
+        ):
+            raise ValueError("生成状态无效")
+        if receipt is not None:
+            parse_json(receipt)
+        with self._connection() as db, _write(db):
+            row = db.execute(
+                "SELECT * FROM generation_requests WHERE request_id = ?", (request_id,)
+            ).fetchone()
+            if row is None:
+                raise ValueError("生成请求不存在")
+            old = GenerationRecord(**dict(row))
+            if old.state in ("succeeded", "failed", "rejected", "cancelled"):
+                if old.state == state:
+                    return old
+                raise ValueError("生成请求已结束，状态不能改变")
+            if old.state == "unknown" and state not in (
+                "unknown",
+                "submitted",
+                "running",
+                "succeeded",
+                "failed",
+                "cancelled",
+            ):
+                raise ValueError("结果不确定的生成请求只能通过核对更新")
+            next_submitted = old.submitted if submitted is None else int(submitted)
+            if state == "running" and not next_submitted:
+                raise ValueError("提交状态必须先持久化")
+            submitted_value = bool(next_submitted)
+            if old.state == "running" and state in ("pending", "rejected", "cancelled"):
+                raise ValueError("生成请求已进入提交状态，不能中断为未提交")
+            updated = db.execute(
+                """UPDATE generation_requests SET state = ?, submitted = ?, remote_id = COALESCE(?, remote_id),
+                    receipt = ?, error = ?, updated_ms = ?
+                    WHERE request_id = ? AND state = ?""",
+                (
+                    state,
+                    submitted_value,
+                    remote_id,
+                    receipt,
+                    error,
+                    _now_ms(),
+                    request_id,
+                    old.state,
+                ),
+            )
+            if updated.rowcount != 1:
+                raise ValueError("生成请求状态已改变")
+            updated_row = db.execute(
+                "SELECT * FROM generation_requests WHERE request_id = ?", (request_id,)
+            ).fetchone()
+            if updated_row is None:
+                raise ValueError("生成请求不存在")
+            return GenerationRecord(
+                **{**dict(updated_row), "submitted": bool(updated_row["submitted"])}
+            )
 
     def find_operation(self, project_id: str, operation_id: str) -> OperationRecord | None:
         if not _is_hex(project_id, 32):

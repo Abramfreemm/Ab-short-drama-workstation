@@ -78,6 +78,7 @@ def main() -> None:
                 "docs/AGENT_BRIDGE.md",
                 "docs/WORKBENCH_UI.md",
                 "docs/AGENT_PANEL.md",
+                "docs/EXTERNAL_GENERATION.md",
                 "docs/style-palette.svg",
                 "tests/fixtures/visual.md",
                 "tests/fixtures/grading.md",

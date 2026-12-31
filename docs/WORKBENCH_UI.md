@@ -50,3 +50,6 @@ jiang api workbench output/studio/workspace.sqlite --port 8765 --token-file outp
 ## 6. 未完成范围
 
 5G 内置 Agent 面板、5H 外部生成适配、5I 制作文档/Office 导出、5J Windows 桌面安装器、5K 可选 DSH 插件、4F 导演方案整合及 Codex/WorkBuddy 真机联调仍待开发。网页工作台不是桌面安装器，也不提供网络部署或多人协作。
+
+
+0.12.0 的工作台外部生成页签只在本机会话显式授权时提交；默认禁用所有外部生成适配器，见[外部生成](EXTERNAL_GENERATION.md)。
